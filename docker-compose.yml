@@ -1,0 +1,146 @@
+networks:
+  telegram_network:
+    driver: bridge
+
+services:
+  # 1. PRIMARY DB NODE (Handles Writes & Reads)
+  telegram_auth_db:
+    image: postgres:15-alpine
+    container_name: telegram_auth_db
+    restart: on-failure
+    environment:
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+      POSTGRES_DB: ${AUTH_DB_NAME}
+    ports:
+      - "5432:5432"
+    networks:
+      - telegram_network
+    volumes:
+      - postgres_auth_primary_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-replication.sql:/docker-entrypoint-initdb.d/init-replication.sql
+
+  # 2. SYNCHRONOUS WRITE REPLICA (W=2 Quorum)
+  telegram_auth_db_sync_write:
+    image: postgres:15-alpine
+    container_name: telegram_auth_db_sync_write
+    restart: on-failure
+    environment:
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+      POSTGRES_DB: ${AUTH_DB_NAME}
+      PGPASSWORD: ${AUTH_DB_PASSWORD}
+    networks:
+      - telegram_network
+    depends_on:
+      - telegram_auth_db
+    entrypoint: >
+      sh -c "
+      until pg_isready -h telegram_auth_db -p 5432 -U ${AUTH_DB_USER}; do
+        echo 'Waiting for primary database to become ready...' && sleep 2;
+      done &&
+      if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+        rm -rf /var/lib/postgresql/data/* &&
+        psql -h telegram_auth_db -U ${AUTH_DB_USER} -d ${AUTH_DB_NAME} -c \"SELECT pg_create_physical_replication_slot('sync_slot') WHERE NOT EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = 'sync_slot');\" &&
+        pg_basebackup -h telegram_auth_db -D /var/lib/postgresql/data -U ${AUTH_DB_USER} -v -P -R -S sync_slot -d 'application_name=sync_writer' &&
+        chown -R postgres:postgres /var/lib/postgresql/data &&
+        chmod 700 /var/lib/postgresql/data
+      fi &&
+      exec su-exec postgres postgres
+      "
+    volumes:
+      - postgres_auth_sync_write_data:/var/lib/postgresql/data
+
+  # 3. DEDICATED READ REPLICA
+  telegram_auth_db_read_only:
+    image: postgres:15-alpine
+    container_name: telegram_auth_db_read_only
+    restart: on-failure
+    environment:
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+      POSTGRES_DB: ${AUTH_DB_NAME}
+      PGPASSWORD: ${AUTH_DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    networks:
+      - telegram_network
+    depends_on:
+      - telegram_auth_db
+    entrypoint: >
+      sh -c "
+      until pg_isready -h telegram_auth_db -p 5432 -U ${AUTH_DB_USER}; do
+        echo 'Waiting for primary database to become ready...' && sleep 2;
+      done &&
+      if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+        rm -rf /var/lib/postgresql/data/* &&
+        psql -h telegram_auth_db -U ${AUTH_DB_USER} -d ${AUTH_DB_NAME} -c \"SELECT pg_create_physical_replication_slot('read_slot') WHERE NOT EXISTS (SELECT 1 FROM pg_replication_slots WHERE slot_name = 'read_slot');\" &&
+        pg_basebackup -h telegram_auth_db -D /var/lib/postgresql/data -U ${AUTH_DB_USER} -v -P -R -S read_slot -d 'application_name=read_node' &&
+        chown -R postgres:postgres /var/lib/postgresql/data &&
+        chmod 700 /var/lib/postgresql/data
+      fi &&
+      exec su-exec postgres postgres
+      "
+    volumes:
+      - postgres_auth_read_only_data:/var/lib/postgresql/data
+
+  # App Server 1
+  telegram_clone_1_app_server:
+    build:
+      context: ./services/auth_service
+      dockerfile: Dockerfile
+    container_name: telegram_clone_1_app_server
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./services/auth_service:/app
+    networks:
+      - telegram_network
+    depends_on:
+      - telegram_auth_db
+
+  # App Server 2
+  telegram_clone_2_app_server:
+    build:
+      context: ./services/auth_service
+      dockerfile: Dockerfile
+    container_name: telegram_clone_2_app_server
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8002:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./services/auth_service:/app
+    networks:
+      - telegram_network
+    depends_on:
+      - telegram_auth_db
+
+  # Kong API Gateway
+  telegram_kong_gateway:
+    image: kong:latest
+    container_name: telegram_kong_gateway
+    volumes:
+      - ./infrastructure/kong:/usr/local/kong/declarative
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/declarative/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+    ports:
+      - "8000:8000"
+      - "8081:8001"
+    networks:
+      - telegram_network
+    depends_on:
+      - telegram_clone_1_app_server
+      - telegram_clone_2_app_server
+
+volumes:
+  postgres_auth_primary_data:
+  postgres_auth_sync_write_data:
+  postgres_auth_read_only_data:

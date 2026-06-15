@@ -1,0 +1,5 @@
+Django>=5.0,<5.1
+psycopg2-binary>=2.9.9  # Required to connect Django cleanly to PostgreSQL
+python-dotenv>=1.0.1    # Your tool to securely load the .env variables
+djangorestframework
+django-cors-headers

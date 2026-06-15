@@ -1,0 +1,30 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: auth-service
+    url: http://auth-upstream
+    routes:
+      - name: auth-routes
+        paths:
+          - /api/auth
+        # This keeps /api/auth/ attached to the URL when forwarding to Django
+        strip_path: false
+        protocols:
+          - http
+
+upstreams:
+  - name: auth-upstream
+    algorithm: round-robin
+    targets:
+      - target: telegram_clone_1_app_server:8000
+        weight: 100
+      - target: telegram_clone_2_app_server:8000
+        weight: 100
+
+plugins:
+  - name: request-transformer
+    config:
+      replace:
+        headers:
+          - "Host:localhost"
