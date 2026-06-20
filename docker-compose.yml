@@ -84,6 +84,17 @@ services:
     volumes:
       - postgres_auth_read_only_data:/var/lib/postgresql/data
 
+  # ⚠️ BLAZING FAST CACHE & TOKEN MANAGER LAYER
+  telegram_session_cache:
+    image: redis:7-alpine
+    container_name: telegram_session_cache
+    restart: on-failure
+    command: redis-server --maxmemory 256mb --maxmemory-policy volatile-lru
+    ports:
+      - "6380:6379"
+    networks:
+      - telegram_network
+
   # App Server 1
   telegram_clone_1_app_server:
     build:
@@ -97,10 +108,14 @@ services:
       - .env
     volumes:
       - ./services/auth_service:/app
+      # 🚀 Fixed: Removed the breaking double dot! Point directly to the root frontend
+      - ./frontend:/frontend
+      - ./services/auth_service/media:/app/media
     networks:
       - telegram_network
     depends_on:
       - telegram_auth_db
+      - telegram_session_cache
 
   # App Server 2
   telegram_clone_2_app_server:
@@ -115,10 +130,14 @@ services:
       - .env
     volumes:
       - ./services/auth_service:/app
+      # 🚀 Fixed: Removed the breaking double dot! Point directly to the root frontend
+      - ./frontend:/frontend
+      - ./services/auth_service/media:/app/media
     networks:
       - telegram_network
     depends_on:
       - telegram_auth_db
+      - telegram_session_cache
 
   # Kong API Gateway
   telegram_kong_gateway:
@@ -139,6 +158,19 @@ services:
     depends_on:
       - telegram_clone_1_app_server
       - telegram_clone_2_app_server
+
+  # Visual GUI for Kong DB-less Mode
+  telegram_kong_gui:
+    image: pantsel/konga:latest
+    container_name: telegram_kong_gui
+    environment:
+      - NODE_ENV=production
+    ports:
+      - "1337:1337"
+    networks:
+      - telegram_network
+    depends_on:
+      - telegram_kong_gateway
 
 volumes:
   postgres_auth_primary_data:

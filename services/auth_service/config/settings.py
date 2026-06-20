@@ -12,9 +12,28 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv #type: ignore 
+import mimetypes
+
+
 
 # 1. Define BASE_DIR first so Python knows where it is
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+MEDIA_ROOT=os.path.join(BASE_DIR, 'media')
+MEDIA_URL='/media/'
+
+mimetypes.add_type("video/mp4", ".mp4", True)
+
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/5.0/howto/static-files/
+STATIC_URL = '/static/'
+
+# 🚀 Fixed: Pointing directly to the mounted container root asset directory
+STATICFILES_DIRS = [
+    '/frontend/static',
+]
+
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 # 2. Now use BASE_DIR to locate and load the .env file
 load_dotenv(dotenv_path=BASE_DIR.parent.parent / '.env')
@@ -26,7 +45,7 @@ load_dotenv(dotenv_path=BASE_DIR.parent.parent / '.env')
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DJANGO_DEBUG','True') == 'True'
+DEBUG = os.getenv('DJANGO_DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['*']
 
@@ -59,7 +78,10 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        # 🚀 Fixed: Pointing directly to the mounted container root template directory
+        'DIRS': [ 
+            '/frontend/templates'
+        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -71,6 +93,7 @@ TEMPLATES = [
         },
     },
 ]
+
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
@@ -95,10 +118,9 @@ DATABASES = {
         'HOST': 'telegram_auth_db_read_only',  # Matches your read replica container_name
         'PORT': '5432',
     }
-    
 }
 
-DATABASE_ROUTERS=['config.db_routers.AuthClusterRouter']
+DATABASE_ROUTERS = ['config.db_routers.AuthClusterRouter']
 
 # Password validation
 # https://docs.djangoproject.com/en/5.0/ref/settings/#auth-password-validators
@@ -131,16 +153,40 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.0/howto/static-files/
-
-STATIC_URL = 'static/'
-
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-
 AUTH_USER_MODEL = 'authentication.User'
+
+
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'no-reply@telegram-clone.local'
+
+
+CACHES = {
+    # 🟢 PROFILE LAYER: Used for long-lived usernames, bios, and profile details
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://telegram_session_cache:6379/0", # 👈 Maps to DB 0
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    },
+    # 🔴 SECURITY LAYER: Used exclusively for single-use token families, fingerprints, and rate-limits
+    "sessions": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://telegram_session_cache:6379/1", # 👈 Maps to DB 1 (Isolated)
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    }
+}
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'authentication.auth_backend.RedisTokenAuthentication',
+    ],
+}

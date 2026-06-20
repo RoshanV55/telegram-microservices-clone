@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block title %}Complete Your Profile{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
+<div class="w-full max-w-md mx-auto bg-[#17212b] rounded-2xl overflow-hidden shadow-2xl border border-[#24303f] p-8 min-h-[400px] flex flex-col justify-center">
+    
+    <div class="w-full space-y-6">
+        <div>
+            <h2 class="text-xl font-medium text-white text-center mb-1">Setup Your Profile</h2>
+            <p class="text-[#708499] text-xs text-center mb-6">Choose how you will appear inside Notes.</p>
+        </div>
+
+        <div class="flex flex-col items-center justify-center space-y-2 mb-4">
+            <div class="relative group w-28 h-28 rounded-full bg-[#24303f] border-2 border-[#528c1]/30 flex items-center justify-center overflow-hidden shadow-inner">
+                <img id="avatar-preview" src="https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y" 
+                     class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" onclick="document.getElementById('input-pic-file').click();">
+                    <span class="text-white text-[10px] uppercase tracking-wider font-medium">Change</span>
+                </div>
+            </div>
+            <span class="text-[11px] text-[#708499]">Avatar Preview</span>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="text-xs text-[#708499] block mb-1">Display Name *</label>
+                <input type="text" id="input-display-name" placeholder="John Doe"
+                       class="w-full bg-[#24303f] border-0 rounded-xl px-4 py-3 text-white placeholder-[#708499] text-sm focus:ring-2 focus:ring-[#5288c1] outline-none transition-all">
+            </div>
+
+            <div>
+                <label class="text-xs text-[#708499] block mb-1">Username</label>
+                <input type="text" id="input-username" placeholder="johndoe_notes"
+                       oninput="this.value = this.value.replace(/[^a-zA-Z0-9_]/g, '');"
+                       class="w-full bg-[#24303f] border-0 rounded-xl px-4 py-3 text-white placeholder-[#708499] text-sm focus:ring-2 focus:ring-[#5288c1] outline-none transition-all">
+            </div>
+
+            <div>
+                <label class="text-xs text-[#708499] block mb-1">Profile Picture</label>
+                <div class="relative w-full bg-[#24303f] rounded-xl px-4 py-3 text-sm flex items-center border border-dashed border-[#5288c1]/30 hover:border-[#5288c1] transition-all cursor-pointer">
+                    <input type="file" id="input-pic-file" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                    <span id="file-chosen-text" class="text-[#708499]">Choose an image file...</span>
+                </div>
+            </div>
+
+            <div id="cropper-workspace" class="hidden space-y-2 p-3 bg-[#10171e] rounded-xl border border-[#24303f]">
+                <span class="text-xs text-[#5288c1] font-medium block">Crop Your Image:</span>
+                <div class="max-h-[240px] overflow-hidden rounded-lg flex justify-center bg-black">
+                    <img id="image-to-crop" class="max-w-full block">
+                </div>
+                <div class="flex justify-end space-x-2 pt-1">
+                    <button type="button" onclick="cancelCropping()" class="px-3 py-1.5 bg-zinc-700 hover:bg-zinc-600 text-white text-xs rounded-lg transition-all">Cancel</button>
+                    <button type="button" onclick="applyCropSelection()" class="px-3 py-1.5 bg-[#5288c1] hover:bg-[#4374a6] text-white text-xs rounded-lg transition-all">Lock Selection</button>
+                </div>
+            </div>
+
+            <div>
+                <label class="text-xs text-[#708499] block mb-1">Bio</label>
+                <textarea id="input-bio" rows="3" placeholder="Hey there! I am using Notes..."
+                          class="w-full bg-[#24303f] border-0 rounded-xl px-4 py-3 text-white placeholder-[#708499] text-sm focus:ring-2 focus:ring-[#5288c1] outline-none transition-all resize-none"></textarea>
+            </div>
+            
+            <button id="btn-profile-save" onclick="saveUserProfileData()" class="w-full bg-[#5288c1] hover:bg-[#4374a6] text-white font-medium py-3 rounded-xl transition-all uppercase tracking-wider text-xs shadow-md">
+                Save & Enter 
+            </button>
+        </div>
+    </div>
+
+    <div id="ui-alert" class="hidden mt-4 bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-xl text-[11px] text-center">
+        <span id="ui-alert-msg">Error</span>
+    </div>
+</div>
+
+<script>
+    let cropperInstance = null;
+    let croppedBlobPayload = null; // Stores the finalized cropped binary file
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const fileInput = document.getElementById('input-pic-file');
+        const fileText = document.getElementById('file-chosen-text');
+        const cropWorkspace = document.getElementById('cropper-workspace');
+        const cropImage = document.getElementById('image-to-crop');
+        
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                if (this.files && this.files.length > 0) {
+                    const activeFile = this.files[0];
+                    fileText.innerText = activeFile.name;
+                    fileText.replaceWith(fileText.cloneNode(true)); // Reset styling state
+
+                    // Instantiate the FileReader engine
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        // Destroy active instances to prevent memory resource leaks
+                        if (cropperInstance) {
+                            cropperInstance.destroy();
+                        }
+                        
+                        cropImage.src = e.target.result;
+                        cropWorkspace.classList.remove('hidden');
+                        
+                        // Initialize Cropper configured for profile images
+                        cropperInstance = new Cropper(cropImage, {
+                            aspectRatio: 1, // Constrain to a perfect 1:1 square
+                            viewMode: 1,    // Restrict crop box to remain within the image boundaries
+                            background: false,
+                            autoCropArea: 0.8
+                        });
+                    };
+                    reader.readAsDataURL(activeFile);
+                }
+            });
+        }
+    });
+
+    // Finalizes the selection and updates the circular UI element
+    function applyCropSelection() {
+        if (!cropperInstance) return;
+
+        // Extract canvas tracking coordinates mapped to high density resolutions
+        const canvas = cropperInstance.getCroppedCanvas({
+            width: 320,
+            height: 320
+        });
+
+        // Update the circular avatar layout display
+        document.getElementById('avatar-preview').src = canvas.toDataURL('image/jpeg');
+
+        // Convert canvas context to binary object representation
+        canvas.toBlob((blob) => {
+            croppedBlobPayload = blob;
+        }, 'image/jpeg', 0.9);
+
+        // Hide workspace layout cleanly
+        document.getElementById('cropper-workspace').classList.add('hidden');
+    }
+
+    function cancelCropping() {
+        if (cropperInstance) {
+            cropperInstance.destroy();
+            cropperInstance = null;
+        }
+        document.getElementById('input-pic-file').value = '';
+        document.getElementById('file-chosen-text').innerText = "Choose an image file...";
+        document.getElementById('cropper-workspace').classList.add('hidden');
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue || '';
+    }
+
+    function showAlert(message, isError = true) {
+        const alertBox = document.getElementById('ui-alert');
+        const alertMsg = document.getElementById('ui-alert-msg');
+        alertMsg.innerText = message;
+        alertBox.classList.remove('hidden');
+        if(!isError) {
+            alertBox.classList.remove('bg-red-500/10', 'border-red-500/20', 'text-red-400');
+            alertBox.classList.add('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+        } else {
+            alertBox.classList.add('bg-red-500/10', 'border-red-500/20', 'text-red-400');
+            alertBox.classList.remove('bg-green-500/10', 'border-green-500/20', 'text-green-400');
+        }
+    }
+
+    async function saveUserProfileData() {
+        const displayName = document.getElementById('input-display-name').value.trim();
+        const usernameVal = document.getElementById('input-username').value.trim();
+        const biography = document.getElementById('input-bio').value.trim();
+        const authToken = localStorage.getItem('access_token');
+
+        if (!displayName) {
+            showAlert("Please provide a display name.");
+            return;
+        }
+
+        if (!authToken) {
+            showAlert("Session missing access credentials. Please login again.");
+            return;
+        }
+
+        document.getElementById('btn-profile-save').disabled = true;
+
+        const formData = new FormData();
+        formData.append('first_name', displayName);
+        formData.append('username', usernameVal);
+        formData.append('bio', biography);
+        
+        // 🚀 Send the cropped image binary payload if it exists
+        if (croppedBlobPayload) {
+            formData.append('profile_pic', croppedBlobPayload, 'avatar.jpg');
+        }
+
+        try {
+            const response = await fetch('/api/auth/profile/update/', {
+                method: 'PATCH',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Authorization': `Bearer ${authToken}`
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showAlert("Profile configured successfully! Entering app...", false);
+                setTimeout(() => {
+                    window.location.href = '/dashboard/'; 
+                }, 1500);
+            } else {
+                showAlert(data.error || "Failed to update profile values.");
+                document.getElementById('btn-profile-save').disabled = false;
+            }
+        } catch (err) {
+            showAlert("Network error handling profile update request.");
+            document.getElementById('btn-profile-save').disabled = false;
+        }
+    }
+</script>
+{% endblock %}

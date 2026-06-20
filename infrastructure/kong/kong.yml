@@ -8,10 +8,19 @@ services:
       - name: auth-routes
         paths:
           - /api/auth
-        # This keeps /api/auth/ attached to the URL when forwarding to Django
+          # 🚀 Fixed: Added the static path so Kong lets the browser download your video
+          - /static
+          - /
+        # This keeps /api/auth/ or /static/ attached to the URL when forwarding to Django
         strip_path: false
         protocols:
           - http
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 20
+              hour: 200
+              policy: local
 
 upstreams:
   - name: auth-upstream

@@ -1,8 +1,13 @@
-from django.db import models #type:ignore 
+import os
 import uuid
+from django.db import models #type:ignore 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin #type:ignore
 
-# Create your models here.
+# Helper function to name and organize uploaded files by user ID
+def user_profile_pic_path(instance, filename):
+    ext = filename.split('.')[-1]
+    return f"profile_pics/{instance.id}.{ext}"
+
 class UserManager(BaseUserManager):
     def create_user(self, phone_number, password=None, **extra_fields):
         if not phone_number:
@@ -18,14 +23,18 @@ class UserManager(BaseUserManager):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         return self.create_user(phone_number, password, **extra_fields) 
-    
 
 class User(AbstractBaseUser, PermissionsMixin):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     phone_number = models.CharField(max_length=20, unique=True, db_index=True)
     username = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    
+    # 🚀 Added first_name to support display names on the User model
+    first_name = models.CharField(max_length=150, blank=True)
     bio = models.TextField(max_length=500, null=True, blank=True)
-    profile_pic_url = models.URLField(max_length=500, null=True, blank=True)
+    
+    # 🚀 Swapped profile_pic_url from URLField to ImageField
+    profile_pic = models.ImageField(upload_to=user_profile_pic_path, null=True, blank=True)
     
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
@@ -38,32 +47,23 @@ class User(AbstractBaseUser, PermissionsMixin):
     
 class TwoFactorAuth(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    
-    # 1-to-1 link ensures each user has exactly one distinct security tracking entry
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='two_factor')
-    
     backup_email = models.EmailField(max_length=255, unique=True, null=True, blank=True)
     is_email_verified = models.BooleanField(default=False)
     is_2fa_enabled = models.BooleanField(default=False)
     
-    # Tracking fields needed to manage OTP expirations and storage
     current_otp = models.CharField(max_length=6, null=True, blank=True)
     otp_created_at = models.DateTimeField(null=True, blank=True)
+    
+    phone_otp = models.CharField(max_length=6, null=True, blank=True)
+    phone_otp_created_at = models.DateTimeField(null=True, blank=True)
 
-    def __str__(self):
-        return f"2FA Strategy for {self.user.phone_number}"
-    
-    
 class Contact(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    
-    # The active user who is uploading/saving this contact entry
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='contacts_saved')
-    
     contact_phone_number = models.CharField(max_length=20, db_index=True)
     contact_name = models.CharField(max_length=100, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        # Prevents a user from duplicating the exact same phone number entry twice in their contact list
         unique_together = ('user', 'contact_phone_number')

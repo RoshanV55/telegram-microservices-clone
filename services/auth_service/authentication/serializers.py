@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import User, TwoFactorAuth
+from .models import User, TwoFactorAuth , Contact
 
 # Handles the core user data and login inputs
 class UserSerializer(serializers.ModelSerializer):
@@ -21,3 +21,11 @@ class TwoFactorAuthSerializer(serializers.ModelSerializer):
 class VerifyOTPSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
     otp = serializers.CharField(max_length=6, min_length=6, required=True)
+    
+
+class ContactSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Contact
+        fields = ['id', 'contact_phone_number', 'contact_name', 'created_at']
+        read_only_fields = ['id', 'created_at']
+        
