@@ -2,27 +2,77 @@ _format_version: "3.0"
 _transform: true
 
 services:
+  # =========================================================================
+  # 🖼️ MEDIA LAYER: ROUTED TO APP SERVER 1 TO AVOID 404 DATA-DESYNC
+  # =========================================================================
+  - name: shared-media-service
+    url: http://telegram_clone_1_app_server:8000
+    routes:
+      - name: media-routes
+        paths:
+          - /media/
+          - /media
+        strip_path: false
+        protocols:
+          - http
+          - https
+        preserve_host: true
+        regex_priority: 150
+
+  # =========================================================================
+  # ⚡ WEBSOCKET & CHAT SERVICE: DAPHNE NODE ROUTING
+  # =========================================================================
+  - name: telegram-chat-service
+    url: http://telegram_chat_upstream
+    routes:
+      - name: telegram-chat-routes
+        paths:
+          - /ws/chat/
+          - /ws/chat
+          - /chat/
+          - /chat
+        strip_path: false
+        protocols:
+          - http
+          - https
+        preserve_host: true
+        regex_priority: 100
+
+  # =========================================================================
+  # 🔐 HTTP SERVICE: AUTH, LOGIN VIEWS & PROFILE ROUTING
+  # =========================================================================
   - name: auth-service
     url: http://auth-upstream
     routes:
       - name: auth-routes
         paths:
           - /api/auth
-          # 🚀 Fixed: Added the static path so Kong lets the browser download your video
           - /static
           - /
-        # This keeps /api/auth/ or /static/ attached to the URL when forwarding to Django
         strip_path: false
         protocols:
           - http
+          - https
+        preserve_host: true
+        regex_priority: 10
         plugins:
           - name: rate-limiting
             config:
-              minute: 20
-              hour: 200
+              minute: 40
+              hour: 500
               policy: local
 
 upstreams:
+  # Load balancer cluster for your stateful async Daphne chat nodes
+  - name: telegram_chat_upstream
+    algorithm: round-robin
+    targets:
+      - target: telegram_chat_1_server:8000
+        weight: 100
+      - target: telegram_chat_2_server:8000
+        weight: 100
+
+  # Load balancer cluster for your relational HTTP servers
   - name: auth-upstream
     algorithm: round-robin
     targets:
@@ -30,10 +80,3 @@ upstreams:
         weight: 100
       - target: telegram_clone_2_app_server:8000
         weight: 100
-
-plugins:
-  - name: request-transformer
-    config:
-      replace:
-        headers:
-          - "Host:localhost"

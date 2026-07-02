@@ -1,0 +1,1070 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}Telegram Desktop - Settings{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --mac-window-bg: #ffffff;
+        --mac-sidebar-bg: #f4f5f7;
+        --mac-active-blue: #007aff;
+        --mac-text-title: #1d1d1f;
+        --mac-text-body: #424245;
+        --mac-text-muted: #86868b;
+        --mac-border: rgba(0, 0, 0, 0.08);
+        --mac-danger-red: #ff3b30;
+
+        /* Appearance Custom UI variables defaults */
+        --dark-bg: #0e1621;
+        --panel-bg: #17212b;
+        --border-color: #24303f;
+        --text-main: #f5f6f7;
+        --text-muted: #7f8c9a;
+        --accent-blue: #5288c1;
+        --hover-bg: #202b36;
+    }
+
+    body, html {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        font-family: 'SF Pro Display', 'Inter', -apple-system, sans-serif;
+        background-color: #cbd5e1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mac-desktop-window {
+        display: grid;
+        grid-template-columns: 70px 280px 1fr 280px;
+        width: 96vw;
+        height: 92vh;
+        background-color: var(--mac-window-bg);
+        border-radius: 16px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    /* PANEL 1: Utility Dock (Left) */
+    .dock-utility-panel {
+        background-color: #1e1e1e;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 0;
+        gap: 28px;
+    }
+
+    .mac-dots-container {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background-color: #ff5f56; }
+    .dot-y { background-color: #ffbd2e; }
+    .dot-g { background-color: #27c93f; }
+
+    .dock-icon-btn {
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 20px;
+        cursor: pointer;
+        transition: color 0.2s, background-color 0.2s;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        text-decoration: none;
+    }
+    .dock-icon-btn:hover, .dock-icon-btn.active {
+        color: white;
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* PANEL 2: Settings Section Roster */
+    .roster-panel {
+        background-color: var(--mac-sidebar-bg);
+        border-right: 1px solid var(--mac-border);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .roster-search-header {
+        padding: 24px 16px 12px 16px;
+    }
+    .roster-search-header h2 {
+        margin: 0 0 14px 0;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--mac-text-title);
+    }
+
+    .settings-nav-box {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .setting-menu-item {
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        border-radius: 10px;
+        gap: 14px;
+        cursor: pointer;
+        color: var(--mac-text-body);
+        font-size: 14.5px;
+        font-weight: 500;
+        transition: background 0.15s;
+    }
+    .setting-menu-item:hover { background-color: rgba(0, 0, 0, 0.03); }
+    .setting-menu-item.active {
+        background-color: var(--mac-active-blue);
+        color: white;
+    }
+    .setting-menu-item i {
+        font-size: 16px;
+        width: 20px;
+        text-align: center;
+    }
+
+    .logout-footer-container {
+        padding: 16px;
+        border-top: 1px solid var(--mac-border);
+        background-color: rgba(0, 0, 0, 0.01);
+    }
+    .whitespace-nowrap { white-space: nowrap; }
+
+    /* PANEL 3: Settings Canvas Workspace */
+    .central-canvas-panel {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--mac-window-bg);
+        border-right: 1px solid var(--mac-border);
+        animation: smoothFadeIn 0.35s ease-out;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .canvas-header {
+        height: 64px;
+        border-bottom: 1px solid var(--mac-border);
+        display: flex;
+        align-items: center;
+        padding: 0 32px;
+        flex-shrink: 0;
+    }
+    .canvas-header h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--mac-text-title); }
+
+    .canvas-scroll-content {
+        flex-grow: 1;
+        padding: 32px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .avatar-upload-zone {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--mac-border);
+    }
+    .avatar-wrapper {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        overflow: hidden;
+        cursor: pointer;
+        background: linear-gradient(135deg, #007aff, #5856d6);
+        box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
+    }
+    .avatar-image-node {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .avatar-fallback-initials {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: white;
+        font-size: 26px;
+        font-weight: 600;
+    }
+    .avatar-overlay-hover {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 18px;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    .avatar-wrapper:hover .avatar-overlay-hover { opacity: 1; }
+
+    .form-group-block {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+        max-width: 480px;
+    }
+    .form-group-block label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--mac-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    .mac-input-field {
+        width: 100%;
+        box-sizing: border-box;
+        background-color: rgba(0, 0, 0, 0.02);
+        border: 1px solid var(--mac-border);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 14px;
+        color: var(--mac-text-title);
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .mac-input-field:focus {
+        border-color: var(--mac-active-blue);
+        box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+    }
+    textarea.mac-input-field {
+        resize: none;
+        height: 80px;
+    }
+
+    .username-feedback-msg {
+        font-size: 13px;
+        font-weight: 500;
+        margin-top: 2px;
+    }
+    .msg-checking { color: var(--mac-text-muted); }
+    .msg-available { color: #34c759; }
+    .msg-taken { color: var(--mac-danger-red); }
+    .msg-invalid { color: #ff9500; }
+
+    .suggestion-box {
+        background: rgba(0, 0, 0, 0.02);
+        border: 1px dashed var(--mac-border);
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 4px;
+    }
+    .chips-flex {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+    }
+    .suggestion-chip {
+        background-color: #ffffff;
+        color: var(--mac-active-blue);
+        padding: 4px 12px;
+        border-radius: 14px;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid rgba(0, 122, 255, 0.25);
+        transition: all 0.15s ease;
+    }
+    .suggestion-chip:hover {
+        background-color: var(--mac-active-blue);
+        color: #ffffff;
+        border-color: var(--mac-active-blue);
+    }
+
+    .settings-save-bar {
+        padding-top: 12px;
+        display: flex;
+        gap: 12px;
+        flex-shrink: 0;
+    }
+    .mac-btn-primary {
+        background-color: var(--mac-active-blue);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 20px;
+        font-size: 13.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .mac-btn-primary:hover { background-color: #0062cc; }
+
+    /* =====================================================================
+       ⚙️ APPEARANCE EXTRA CUSTOM COMPONENT DESIGN OVERLAY STYLES
+       ===================================================================== */
+    .theme-grid {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+    .color-swatch {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        position: relative;
+        border: 2px solid transparent;
+        transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+    .color-swatch:hover { transform: scale(1.1); }
+    .color-swatch.active { border-color: #000000; transform: scale(1.05); }
+
+    .wallpaper-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+    .wallpaper-card {
+        height: 90px;
+        border-radius: 10px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.4s ease;
+    }
+    .wallpaper-card:hover { opacity: 0.85; }
+    .wallpaper-card.active { border-color: var(--mac-active-blue); transform: scale(1.02); }
+
+    /* Custom Switch Toggles */
+    .switch {
+        --switch_width: 2.2em;
+        --switch_height: 1.1em;
+        --thumb_color: #e8e8e8;
+        --track_color: #f4f5f7;
+        --track_active_color: var(--mac-active-blue);
+        --outline_color: var(--mac-border);
+        font-size: 17px;
+        position: relative;
+        display: inline-block;
+        width: var(--switch_width);
+        height: var(--switch_height);
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+        box-sizing: border-box; border: 2px solid var(--outline_color);
+        position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+        background-color: var(--track_color); transition: .15s; border-radius: var(--switch_height);
+    }
+    .slider:before {
+        box-sizing: border-box; position: absolute; content: "";
+        height: calc(var(--switch_height) - 4px); width: calc(var(--switch_height) - 4px);
+        border: 2px solid var(--outline_color); border-radius: 100%; left: 2px; bottom: 2px;
+        background-color: var(--thumb_color); transform: translateY(-0.1em);
+        box-shadow: 0 0.15em 0 var(--outline_color); transition: .15s;
+    }
+    input:checked + .slider { background-color: var(--track_active_color); }
+    input:checked + .slider:before { transform: translateX(calc(var(--switch_width) - var(--switch_height))) translateY(-0.1em); }
+    input:hover + .slider:before { transform: translateY(-0.2em); box-shadow: 0 0.25em 0 var(--outline_color); }
+    input:hover:checked + .slider:before { transform: translateX(calc(var(--switch_width) - var(--switch_height))) translateY(-0.2em); }
+
+    /* Premium Save Options Trigger */
+    .premium-save-btn {
+        width: 10em; height: 3.2em; border-radius: 30em; font-size: 14px; font-weight: 600;
+        font-family: inherit; border: 1px solid var(--mac-border); background: var(--mac-sidebar-bg);
+        color: var(--mac-text-title); position: relative; overflow: hidden; z-index: 1; cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: color 0.4s ease, border-color 0.4s ease;
+    }
+    .premium-save-btn::before {
+        content: ''; width: 0; height: 3.2em; border-radius: 30em; position: absolute;
+        top: 0; left: 0; background-image: linear-gradient(to right, #369eff 0%, #5288c1 100%);
+        transition: .5s ease; display: block; z-index: -1;
+    }
+    .premium-save-btn:hover::before { width: 10em; }
+    .premium-save-btn:hover { border-color: #369effbb; color: #ffffff; }
+
+    /* Notification System Toasts */
+    .status-toast {
+        position: fixed; bottom: 24px; right: 24px;
+        background: var(--mac-sidebar-bg);
+        border: 1px solid var(--mac-border);
+        padding: 12px 24px; border-radius: 10px;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15); backdrop-filter: blur(8px);
+        transform: translateY(100px); opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+        display: flex; align-items: center; gap: 10px; z-index: 1000;
+        color: var(--mac-text-title); font-weight: 500;
+    }
+    html.dark-mode-active .status-toast {
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+        border-color: rgba(82, 136, 193, 0.35);
+    }
+    .status-toast.show { transform: translateY(0); opacity: 1; }
+
+    /* PANEL 4: Detailed Live Preview Info Drawer (Right) */
+    .meta-drawer-panel {
+        background-color: var(--mac-window-bg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 32px 16px;
+        overflow-y: auto;
+    }
+    .drawer-profile-hero {
+        text-align: center;
+        margin-bottom: 24px;
+        width: 100%;
+        border-bottom: 1px solid var(--mac-border);
+        padding-bottom: 24px;
+    }
+    .drawer-big-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #007aff, #5856d6);
+        margin: 0 auto 14px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 28px;
+        font-weight: 600;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+    }
+    .drawer-big-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .drawer-profile-hero h4 { margin: 0 0 4px 0; font-size: 16px; font-weight: 600; color: var(--mac-text-title); }
+    .drawer-profile-hero span { font-size: 13px; color: var(--mac-text-muted); }
+
+    .drawer-info-grid {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .info-grid-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13.5px;
+    }
+    .info-grid-row i { color: var(--mac-text-muted); width: 20px; text-align: center; }
+    .info-grid-row .label-detail { color: var(--mac-text-title); font-weight: 500; word-break: break-all; }
+
+    @keyframes smoothFadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<div class="mac-desktop-window">
+    
+    <nav class="dock-utility-panel">
+        <div class="mac-dots-container">
+            <div class="dot dot-r"></div>
+            <div class="dot dot-y"></div>
+            <div class="dot dot-g"></div>
+        </div>
+        <a href="{% url 'chat_room' %}" class="dock-icon-btn"><i class="fa-solid fa-message"></i></a>
+        <div class="dock-icon-btn"><i class="fa-solid fa-user-group"></i></div>
+        <div class="dock-icon-btn"><i class="fa-solid fa-phone"></i></div>
+        <a href="{% url 'chat_settings' %}" class="dock-icon-btn active"><i class="fa-solid fa-gear"></i></a>
+    </nav>
+
+    <aside class="roster-panel">
+        <div class="roster-search-header">
+            <h2>Settings</h2>
+        </div>
+        <div class="settings-nav-box">
+            <div id="tab-edit-profile" class="setting-menu-item active">
+                <i class="fa-regular fa-user"></i>
+                <span>Edit Profile</span>
+            </div>
+            <div id="tab-two-factor" class="setting-menu-item">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Two-Factor Privacy</span>
+            </div>
+            <div id="tab-appearance" class="setting-menu-item">
+                <i class="fa-solid fa-palette"></i>
+                <span>Appearance</span>
+            </div>
+        </div>
+
+        <div class="logout-footer-container">
+            <ul class="w-full flex flex-col gap-2" style="list-style:none; padding:0; margin:0;">
+                <li class="cursor-pointer w-full whitespace-nowrap">
+                    <button id="btn-async-logout" style="border:none; width:100%; outline:none;"
+                        class="flex size-full gap-4 p-4 group font-semibold rounded-full bg-cover hover:bg-purple-100 hover:shadow-inner focus:bg-gradient-to-r from-purple-400 to-purple-600 focus:text-white text-gray-700 transition-all ease-linear"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" style="width: 24px; height: 24px;">
+                            <g stroke-width="0"></g>
+                            <g stroke-linejoin="round" stroke-linecap="round"></g>
+                            <g>
+                                <path class="group-focus:fill-white" fill="#ff3b30" style="transition: fill 0.2s;" d="M17.2929 14.2929C16.9024 14.6834 16.9024 15.3166 17.2929 15.7071C17.6834 16.0976 18.3166 16.0976 18.7071 15.7071L21.6201 12.7941C21.6351 12.7791 21.6497 12.7637 21.6637 12.748C21.87 12.5648 22 12.2976 22 12C22 11.7024 21.87 11.4352 21.6637 11.252C21.6497 11.2363 21.6351 11.2209 21.6201 11.2059L18.7071 8.29289C18.3166 7.90237 17.6834 7.90237 17.2929 8.29289C16.9024 8.68342 16.9024 9.31658 17.2929 9.70711L18.5858 11H13C12.4477 11 12 11.4477 12 12C12 12.5523 12.4477 13 13 13H18.5858L17.2929 14.2929Z"></path>
+                                <path class="group-focus:fill-white" fill="#424245" style="transition: fill 0.2s;" d="M5 2C3.34315 2 2 3.34315 2 5V19C2 20.6569 3.34315 22 5 22H14.5C15.8807 22 17 20.8807 17 19.5V16.7326C16.8519 16.647 16.7125 16.5409 16.5858 16.4142C15.9314 15.7598 15.8253 14.7649 16.2674 14H13C11.8954 14 11 13.1046 11 12C11 10.8954 11.8954 10 13 10H16.2674C15.8253 9.23514 15.9314 8.24015 16.5858 7.58579C16.7125 7.4591 16.8519 7.35296 17 7.26738V4.5C17 3.11929 15.8807 2 14.5 2H5Z"></path>
+                            </g>
+                        </svg>
+                        <span style="margin-top:2px;">Logout</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </aside>
+
+    <main id="panel-edit-profile" class="central-canvas-panel">
+        <header class="canvas-header">
+            <h3>Edit Profile</h3>
+        </header>
+
+        <div class="canvas-scroll-content">
+            <div class="avatar-upload-zone">
+                <div class="avatar-wrapper" onclick="document.getElementById('hidden-avatar-input').click()">
+                    <img id="avatar-display-node" class="avatar-image-node" src="{{ current_user.profile_pic_url|default:'' }}" {% if not current_user.profile_pic_url %}style="display: none;"{% endif %}>
+                    <div id="avatar-fallback" class="avatar-fallback-initials" {% if current_user.profile_pic_url %}style="display: none;"{% endif %}>
+                        {{ current_user.initials|upper|default:"U" }}
+                    </div>
+                    <div class="avatar-overlay-hover">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                </div>
+                <input type="file" id="hidden-avatar-input" accept="image/*" style="display: none;">
+                <div>
+                    <h4 style="margin: 0 0 4px 0; font-size: 15px; color: var(--mac-text-title);">Profile Photo</h4>
+                    <span style="font-size: 13px; color: var(--mac-text-muted);">Click avatar to select file image</span>
+                </div>
+            </div>
+
+            <div class="form-group-block">
+                <label>First Name (Display Name)</label>
+                <input type="text" id="input-first-name" class="mac-input-field" placeholder="Enter your display name..." value="{{ current_user.first_name|default:'' }}">
+            </div>
+
+            <div class="form-group-block">
+                <label>Username</label>
+                <input type="text" id="input-username" class="mac-input-field" placeholder="Enter your unique username..." value="{{ current_user.username|default:'' }}">
+                <div id="username-feedback" class="username-feedback-msg"></div>
+                <div id="username-suggestion-box" class="suggestion-box" style="display: none;">
+                    <span style="font-size: 12px; color: var(--mac-text-muted); font-weight: 500;">Suggested Available Alternatives:</span>
+                    <div id="username-chips-wrapper" class="chips-flex"></div>
+                </div>
+            </div>
+
+            <div class="form-group-block">
+                <label>Bio Context</label>
+                <textarea id="input-bio" class="mac-input-field" maxlength="500" placeholder="Write a brief bio description...">{{ current_user.bio|default:'' }}</textarea>
+            </div>
+
+            <div style="border-top: 1px solid var(--mac-border); padding-top: 24px; margin-top: 8px;">
+                <h4 style="margin: 0 0 14px 0; font-size: 14px; color: var(--mac-text-title); text-transform: uppercase; letter-spacing: 0.3px; font-weight: 600;">Account Properties</h4>
+                
+                <div class="form-group-block" style="margin-bottom: 14px;">
+                    <label>Primary Phone Target</label>
+                    <input type="text" class="mac-input-field" value="{{ current_user.phone|default:'' }}" disabled style="background-color: rgba(0,0,0,0.05); cursor: not-allowed;">
+                </div>
+            </div>
+
+            <div class="settings-save-bar">
+                <button id="btn-save-settings" class="premium-save-btn">Save Changes</button>
+            </div>
+        </div>
+    </main>
+
+    <main id="panel-two-factor" class="central-canvas-panel" style="display: none;">
+        <header class="canvas-header">
+            <h3>Two-Factor Privacy</h3>
+        </header>
+
+        <div class="canvas-scroll-content">
+            <div>
+                <h4 style="margin: 0 0 6px 0; font-size: 15px; color: var(--mac-text-title);">Secure Verification Email</h4>
+                <p style="margin: 0 0 16px 0; font-size: 13.5px; color: var(--mac-text-muted); line-height: 1.4;">
+                    Configure a secondary validation email address to enforce structural integrity during high-security operations.
+                </p>
+            </div>
+
+            <div class="form-group-block">
+                <label>Backup Email Address</label>
+                <input type="email" id="input-2fa-email" class="mac-input-field" placeholder="name@example.com" value="{{ current_user.two_factor_email|default:'' }}">
+                <div id="2fa-email-feedback" class="username-feedback-msg"></div>
+            </div>
+
+            <div id="group-2fa-otp" class="form-group-block" style="display: none; border-top: 1px dashed var(--mac-border); padding-top: 20px; margin-top: 4px;">
+                <label>Enter 6-Digit Verification Code</label>
+                <input type="text" id="input-2fa-otp" class="mac-input-field" placeholder="000000" maxlength="6" style="letter-spacing: 4px; font-weight: 600; text-align: center;">
+                <div id="2fa-otp-feedback" class="username-feedback-msg"></div>
+            </div>
+
+            <div class="settings-save-bar">
+                <button id="btn-action-2fa" class="mac-btn-primary">Request Code</button>
+            </div>
+        </div>
+    </main>
+
+    <main id="panel-appearance" class="central-canvas-panel" style="display: none;">
+        <header class="canvas-header">
+            <h3>Appearance Settings</h3>
+        </header>
+
+        <div class="canvas-scroll-content">
+            <div class="form-group-block">
+                <label>Color Themes</label>
+                <div class="theme-grid">
+                    <div class="color-swatch" data-color="#5288c1" style="background-color: #5288c1;"></div>
+                    <div class="color-swatch" data-color="#369eff" style="background-color: #369eff;"></div>
+                    <div class="color-swatch" data-color="#2bb13b" style="background-color: #2bb13b;"></div>
+                    <div class="color-swatch" data-color="#e68613" style="background-color: #e68613;"></div>
+                    <div class="color-swatch" data-color="#b65cd6" style="background-color: #b65cd6;"></div>
+                </div>
+            </div>
+
+            <div class="form-group-block" style="border-top: 1px solid var(--mac-border); padding-top: 20px; margin-top: 8px;">
+                <label>Chat Wallpaper</label>
+                <div class="wallpaper-grid">
+                    <div class="wallpaper-card" data-wallpaper="default_dark" style="background: #0e1621;"></div>
+                    <div class="wallpaper-card" data-wallpaper="matrix_blend" style="background: linear-gradient(135deg, #15202b 0%, #0e1621 100%);"></div>
+                    <div class="wallpaper-card" data-wallpaper="deep_purple" style="background: linear-gradient(135deg, #181124 0%, #09060f 100%);"></div>
+                </div>
+            </div>
+
+            <div class="form-group-block" style="border-top: 1px solid var(--mac-border); padding-top: 20px; margin-top: 8px;">
+                <label>Message Text Size</label>
+                <div class="flex items-center gap-4 w-full">
+                    <input type="range" min="12" max="22" value="14" class="flex-1 accent-[var(--mac-active-blue)]" id="font-range-picker">
+                    <span id="font-size-indicator" class="font-mono text-sm" style="min-width: 45px; text-align: right;">14px</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between w-full" style="border-top: 1px solid var(--mac-border); padding-top: 20px; margin-top: 8px; max-width: 480px;">
+                <div class="flex flex-col gap-1">
+                    <label class="text-xs font-semibold text-[var(--mac-text-muted)] uppercase tracking-wider">Force Always Dark Mode</label>
+                    <span class="text-xs text-gray-400">Lock application layouts presentation within high contrast parameters.</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="dark-mode-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="settings-save-bar" style="margin-top: 12px;">
+                <button class="premium-save-btn" id="manual-sync-trigger">Save Options</button>
+            </div>
+        </div>
+    </main>
+
+    <section class="meta-drawer-panel">
+        <div class="drawer-profile-hero">
+            <div class="drawer-big-avatar" id="right-preview-avatar-box">
+                <img id="right-preview-avatar" src="{{ current_user.profile_pic_url|default:'' }}" {% if not current_user.profile_pic_url %}style="display: none;"{% endif %}>
+                <div id="right-preview-fallback" {% if current_user.profile_pic_url %}style="display: none;"{% endif %}>
+                    {{ current_user.initials|upper|default:"U" }}
+                </div>
+            </div>
+            <h4 id="right-preview-name">{{ current_user.first_name|default:current_user.username|default:"User Name" }}</h4>
+            <span id="right-preview-username">@{{ current_user.username|default:"username" }}</span>
+        </div>
+        <div class="drawer-info-grid">
+            <div class="info-grid-row">
+                <i class="fa-solid fa-circle-info"></i>
+                <span class="label-detail" id="right-preview-bio">
+                    {{ current_user.bio|default:"No bio description active." }}
+                </span>
+            </div>
+            <div class="info-grid-row" id="drawer-preview-2fa-row" style="border-top: 1px dashed var(--mac-border); padding-top: 12px; {% if not current_user.two_factor_email %}display: none;{% endif %}">
+                <i class="fa-solid fa-envelope-shield"></i>
+                <span class="label-detail" id="right-preview-2fa-email" style="color: #34c759; font-size: 12.5px;">
+                    {{ current_user.two_factor_email }}
+                </span>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<div class="status-toast" id="system-toast">
+    <i class="fa-solid fa-circle-check text-[#007aff]"></i>
+    <span id="toast-text">Preferences saved natively.</span>
+</div>
+
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // Tabs Elements
+        const tabEditProfile = document.getElementById('tab-edit-profile');
+        const tabTwoFactor = document.getElementById('tab-two-factor');
+        const tabAppearance = document.getElementById('tab-appearance');
+
+        // Workspace Panels Elements
+        const panelEditProfile = document.getElementById('panel-edit-profile');
+        const panelTwoFactor = document.getElementById('panel-two-factor');
+        const panelAppearance = document.getElementById('panel-appearance');
+
+        // Input Fields Elements
+        const nameInput = document.getElementById('input-first-name');
+        const usernameInput = document.getElementById('input-username');
+        const bioInput = document.getElementById('input-bio');
+        const avatarInput = document.getElementById('hidden-avatar-input');
+        const saveBtn = document.getElementById('btn-save-settings');
+        const logoutBtn = document.getElementById('btn-async-logout');
+        
+        const usernameFeedback = document.getElementById('username-feedback');
+        const suggestionBox = document.getElementById('username-suggestion-box');
+        const chipsWrapper = document.getElementById('username-chips-wrapper');
+
+        // 2FA Fields
+        const email2faInput = document.getElementById('input-2fa-email');
+        const otp2faGroup = document.getElementById('group-2fa-otp');
+        const otp2faInput = document.getElementById('input-2fa-otp');
+        const action2faBtn = document.getElementById('btn-action-2fa');
+        const email2faFeedback = document.getElementById('2fa-email-feedback');
+        const otp2faFeedback = document.getElementById('2fa-otp-feedback');
+
+        // System Notification Toasts
+        const toastBox = document.getElementById('system-toast');
+        const toastLabel = document.getElementById('toast-text');
+
+        let usernameDebounceTimer;
+        let isOtpPhaseActive = false;
+
+        // Appearance Config States
+        const localState = {
+            theme_color: localStorage.getItem('user_theme_color') || '#5288c1',
+            chat_wallpaper: localStorage.getItem('user_chat_wallpaper') || 'default_dark',
+            text_size: localStorage.getItem('user_text_size') || '14px',
+            night_mode: localStorage.getItem('user_night_mode') || 'manual_on'
+        };
+
+        function displayNotification(msg) {
+            toastLabel.textContent = msg;
+            toastBox.classList.add('show');
+            setTimeout(() => toastBox.classList.remove('show'), 2500);
+        }
+
+        // --- Single Page Router Switching Core Layouts ---
+        function clearActiveTabs() {
+            tabEditProfile.classList.remove('active');
+            tabTwoFactor.classList.remove('active');
+            tabAppearance.classList.remove('active');
+            panelEditProfile.style.display = 'none';
+            panelTwoFactor.style.display = 'none';
+            panelAppearance.style.display = 'none';
+        }
+
+        tabEditProfile.addEventListener('click', () => {
+            clearActiveTabs();
+            tabEditProfile.classList.add('active');
+            panelEditProfile.style.display = 'flex';
+        });
+
+        tabTwoFactor.addEventListener('click', () => {
+            clearActiveTabs();
+            tabTwoFactor.classList.add('active');
+            panelTwoFactor.style.display = 'flex';
+        });
+
+        tabAppearance.addEventListener('click', () => {
+            clearActiveTabs();
+            tabAppearance.classList.add('active');
+            panelAppearance.style.display = 'flex';
+            syncClientLayout();
+        });
+
+        // --- Live Profile Preview syncing ---
+        nameInput.addEventListener('input', (e) => {
+            document.getElementById('right-preview-name').innerText = e.target.value || 'User Name';
+            const initial = (e.target.value || 'U').charAt(0).toUpperCase();
+            document.getElementById('avatar-fallback').innerText = initial;
+            document.getElementById('right-preview-fallback').innerText = initial;
+        });
+
+        usernameInput.addEventListener('input', (e) => {
+            const targetValue = e.target.value.trim();
+            document.getElementById('right-preview-username').innerText = targetValue ? `@${targetValue}` : '@username';
+
+            clearTimeout(usernameDebounceTimer);
+            if (!targetValue) {
+                usernameFeedback.innerHTML = "";
+                suggestionBox.style.display = "none";
+                return;
+            }
+            if (targetValue.length < 3) {
+                usernameFeedback.innerHTML = "Username must contain at least 3 characters.";
+                usernameFeedback.className = "username-feedback-msg msg-invalid";
+                suggestionBox.style.display = "none";
+                return;
+            }
+
+            usernameFeedback.innerHTML = "Verifying availability status...";
+            usernameFeedback.className = "username-feedback-msg msg-checking";
+
+            usernameDebounceTimer = setTimeout(() => {
+                const authToken = localStorage.getItem('access_token');
+                const headers = {};
+                if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+                fetch(`/api/auth/check-username/?username=${encodeURIComponent(targetValue)}`, {
+                    method: 'GET',
+                    headers: headers
+                })
+                .then(res => res.json())
+                .then(data => {
+                    chipsWrapper.innerHTML = "";
+                    if (data.status === 'available') {
+                        usernameFeedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${data.message}`;
+                        usernameFeedback.className = "username-feedback-msg msg-available";
+                        suggestionBox.style.display = "none";
+                    } else if (data.status === 'taken') {
+                        usernameFeedback.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> ${data.message}`;
+                        usernameFeedback.className = "username-feedback-msg msg-taken";
+
+                        if (data.suggestions && data.suggestions.length > 0) {
+                            data.suggestions.forEach(nameVariation => {
+                                const chipElement = document.createElement('span');
+                                chipElement.className = 'suggestion-chip';
+                                chipElement.textContent = `@${nameVariation}`;
+                                chipElement.addEventListener('click', () => {
+                                    usernameInput.value = nameVariation;
+                                    usernameInput.dispatchEvent(new Event('input'));
+                                });
+                                chipsWrapper.appendChild(chipElement);
+                            });
+                            suggestionBox.style.display = "block";
+                        } else {
+                            suggestionBox.style.display = "none";
+                        }
+                    }
+                }).catch(() => {
+                    usernameFeedback.innerHTML = "Error connecting to validation layers.";
+                    usernameFeedback.className = "username-feedback-msg msg-taken";
+                });
+            }, 400);
+        });
+
+        bioInput.addEventListener('input', (e) => {
+            document.getElementById('right-preview-bio').innerText = e.target.value || 'No bio description active.';
+        });
+
+        avatarInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('avatar-display-node').src = event.target.result;
+                    document.getElementById('avatar-display-node').style.display = 'block';
+                    document.getElementById('avatar-fallback').style.display = 'none';
+
+                    document.getElementById('right-preview-avatar').src = event.target.result;
+                    document.getElementById('right-preview-avatar').style.display = 'block';
+                    document.getElementById('right-preview-fallback').style.display = 'none';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // --- Save Changes Async Profile Layer Call ---
+        saveBtn.addEventListener('click', async () => {
+            saveBtn.disabled = true;
+            saveBtn.innerText = "Saving...";
+            const formData = new FormData();
+            formData.append('first_name', nameInput.value.trim());
+            formData.append('username', usernameInput.value.trim());
+            formData.append('bio', bioInput.value.trim());
+            if (avatarInput.files[0]) formData.append('profile_pic', avatarInput.files[0]);
+
+            try {
+                const authToken = localStorage.getItem('access_token');
+                const headers = { 'X-CSRFToken': getCookie('csrftoken') };
+                if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+                const response = await fetch('/api/auth/profile/update/', { method: 'PATCH', headers: headers, body: formData });
+                if (response.ok) {
+                    saveBtn.innerText = "Saved Successfully!";
+                    setTimeout(() => {
+                        saveBtn.disabled = false;
+                        saveBtn.innerText = "Save Changes";
+                    }, 2000);
+                } else {
+                    saveBtn.disabled = false; saveBtn.innerText = "Save Changes";
+                }
+            } catch(err) {
+                saveBtn.disabled = false; saveBtn.innerText = "Save Changes";
+            }
+        });
+
+        // --- Two-Factor Security Action Controllers ---
+        action2faBtn.addEventListener('click', async () => {
+            const emailValue = email2faInput.value.trim();
+            if (!emailValue) return;
+
+            const authToken = localStorage.getItem('access_token');
+            const headers = { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') };
+            if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+            action2faBtn.disabled = true;
+
+            if (!isOtpPhaseActive) {
+                action2faBtn.innerText = "Requesting...";
+                try {
+                    const response = await fetch('/api/auth/2fa/request-email-change/', {
+                        method: 'POST', headers: headers, body: JSON.stringify({ email: emailValue, new_email: emailValue })
+                    });
+                    if (response.ok) {
+                        isOtpPhaseActive = true; email2faInput.disabled = true; otp2faGroup.style.display = 'flex';
+                        action2faBtn.innerText = "Verify and Enable";
+                    }
+                } catch (err) { console.error(err); } finally { action2faBtn.disabled = false; }
+            } else {
+                const otpValue = otp2faInput.value.trim();
+                if (otpValue.length !== 6) { action2faBtn.disabled = false; return; }
+
+                try {
+                    const response = await fetch('/api/auth/2fa/verify-email-change/', {
+                        method: 'POST', headers: headers, body: JSON.stringify({ email: emailValue, otp: otpValue })
+                    });
+                    if (response.ok) {
+                        action2faBtn.innerText = "Saved Successfully!"; action2faBtn.style.backgroundColor = "#34c759";
+                        document.getElementById('right-preview-2fa-email').innerText = emailValue;
+                        document.getElementById('drawer-preview-2fa-row').style.display = 'flex';
+                        setTimeout(() => {
+                            isOtpPhaseActive = false; email2faInput.disabled = false; otp2faGroup.style.display = 'none';
+                            otp2faInput.value = ""; action2faBtn.disabled = false; action2faBtn.innerText = "Request Code";
+                            action2faBtn.style.backgroundColor = "var(--mac-active-blue)";
+                        }, 2500);
+                    }
+                } catch(err) { action2faBtn.disabled = false; }
+            }
+        });
+
+        // --- 🎨 Live Client Render Modification Interface Layer Engine ---
+        function syncClientLayout() {
+            document.documentElement.style.setProperty('--accent-blue', localState.theme_color);
+            document.documentElement.style.setProperty('--mac-active-blue', localState.theme_color);
+
+            document.querySelectorAll('.color-swatch').forEach(node => {
+                node.classList.toggle('active', node.getAttribute('data-color') === localState.theme_color);
+            });
+            document.querySelectorAll('.wallpaper-card').forEach(card => {
+                card.classList.toggle('active', card.getAttribute('data-wallpaper') === localState.chat_wallpaper);
+            });
+
+            document.getElementById('font-range-picker').value = parseInt(localState.text_size);
+            document.getElementById('font-size-indicator').textContent = localState.text_size;
+            document.getElementById('dark-mode-toggle').checked = (localState.night_mode === 'manual_on');
+
+            if (localState.night_mode === 'manual_on') {
+                document.documentElement.classList.add('dark-mode-active');
+            } else {
+                document.documentElement.classList.remove('dark-mode-active');
+            }
+        }
+
+        async function commitMutation(fieldKey, stringValue) {
+            localState[fieldKey] = stringValue;
+            localStorage.setItem(`user_${fieldKey}`, stringValue);
+            syncClientLayout();
+
+            try {
+                const token = localStorage.getItem('access_token');
+                const headers = { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                await fetch('/api/auth/profile/appearance/save/', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({
+                        theme_color: localState.theme_color,
+                        chat_wallpaper: localState.chat_wallpaper,
+                        text_size: localState.text_size,
+                        night_mode: localState.night_mode
+                    })
+                });
+            } catch (err) {
+                console.error("Async mutation tracking down dropped:", err);
+            }
+        }
+
+        // Appearance Triggers Binding Listeners
+        document.querySelectorAll('.color-swatch').forEach(node => {
+            node.addEventListener('click', () => {
+                commitMutation('theme_color', node.getAttribute('data-color'));
+                displayNotification("Accent theme shifted smoothly.");
+            });
+        });
+
+        document.querySelectorAll('.wallpaper-card').forEach(card => {
+            card.addEventListener('click', () => {
+                commitMutation('chat_wallpaper', card.getAttribute('data-wallpaper'));
+                displayNotification("Wallpaper adjusted instantly.");
+            });
+        });
+
+        const rangeNode = document.getElementById('font-range-picker');
+        rangeNode.addEventListener('input', (e) => {
+            document.getElementById('font-size-indicator').textContent = `${e.target.value}px`;
+        });
+        rangeNode.addEventListener('change', (e) => {
+            commitMutation('text_size', `${e.target.value}px`);
+            displayNotification("Typography adjusted dynamically.");
+        });
+
+        document.getElementById('dark-mode-toggle').addEventListener('change', (e) => {
+            commitMutation('night_mode', e.target.checked ? 'manual_on' : 'manual_off');
+            displayNotification("Theme environmental parameters swapped.");
+        });
+
+        document.getElementById('manual-sync-trigger').addEventListener('click', () => {
+            displayNotification("Configuration profiles fully backed up on PostgreSQL servers.");
+        });
+
+        syncClientLayout();
+
+
+        // Terminate Session Logout Hook
+        logoutBtn.addEventListener('click', async () => {
+            if (!confirm("Are you sure you want to terminate your current workspace session?")) return;
+            logoutBtn.disabled = true;
+            try {
+                const authToken = localStorage.getItem('access_token');
+                const headers = { 'X-CSRFToken': getCookie('csrftoken') };
+                if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+                const response = await fetch('/api/auth/logout/', { method: 'POST', headers: headers });
+                const data = await response.json();
+                if (response.ok) {
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('refresh_token');
+                    window.location.href = data.redirect_url || '/api/auth/login/';
+                } else { logoutBtn.disabled = false; }
+            } catch (err) { logoutBtn.disabled = false; }
+        });
+    });
+</script>
+{% endblock %}

@@ -19,7 +19,7 @@ from .models import TwoFactorAuth
 # =====================================================================
 class TokenFamilyRotationEngine:
     def __init__(self):
-        # 🔴 Isolate token and fingerprint operations strictly to Redis DB 1
+        # 🟢 SYNCHRONIZED: Explicitly target the aligned "sessions" cache key configuration block
         self.cache = caches['sessions']
         # Session lifecycle sets the lifespan of the refresh system (7 Days)
         self.session_ttl = 7 * 24 * 60 * 60 
@@ -80,15 +80,15 @@ class TokenFamilyRotationEngine:
 
     def create_new_session(self, user, request) -> dict:
         """Establishes an isolated token family footprint state inside Redis DB1."""
-        # 🚀 Fix: Safely cast the User UUID primary key to a raw string representation
         user_id_str = str(user.id)
         session_uuid = str(uuid.uuid4())
         fingerprint = self._generate_fingerprint(request)
 
-        # 1. Create access token payload (short-lived, e.g., 15 mins)
+        # 1. Create access token payload (Now includes session_uuid tracking)
         access_payload = {
             "token_type": "access",
             "user_id": user_id_str,
+            "session_uuid": session_uuid,
             "exp": int((timezone.now() + timedelta(minutes=15)).timestamp())
         }
 
@@ -104,7 +104,9 @@ class TokenFamilyRotationEngine:
         cache_key = f"session:{user_id_str}:{session_uuid}"
         cache_data = {
             "fingerprint": fingerprint,
-            "is_active": True
+            "is_active": True,
+            "user_agent": request.META.get('HTTP_USER_AGENT', ''),
+            "user_id": user_id_str
         }
         
         # Commit fingerprint state directly to Redis db1 without hitting JSON serialization errors

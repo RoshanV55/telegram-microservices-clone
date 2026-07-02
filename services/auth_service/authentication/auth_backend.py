@@ -1,11 +1,10 @@
-# services/auth_service/authentication/auth_backend.py
-
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
 from .services import TokenFamilyRotationEngine
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +62,15 @@ class RedisTokenAuthentication(BaseAuthentication):
                 for byte_key in matching_keys:
                     str_key = byte_key.decode('utf-8') if isinstance(byte_key, bytes) else byte_key
                     
-                    # Clean the django-redis version prefix if it exists (e.g., ":1:session:...")
-                    if ":" in str_key and str_key.startswith(":"):
+                    # Clean the django-redis version prefix if it exists (e.g., ":1:session:user_id:uuid")
+                    if str_key.startswith(":"):
                         parts = str_key.split(":")
-                        # Reconstruct standard key syntax
-                        clean_key = f"session:{parts[-2]}:{parts[-1]}"
+                        # Reconstruct standard key syntax pulling from the true core segments
+                        # parts mapping: ['', '1', 'session', '<user_id>', '<session_uuid>']
+                        if len(parts) >= 5:
+                            clean_key = f"session:{parts[3]}:{parts[4]}"
+                        else:
+                            continue
                     else:
                         clean_key = str_key
 
@@ -96,8 +99,12 @@ class RedisTokenAuthentication(BaseAuthentication):
             stored_user_agent = session_state.get("user_agent") or payload.get("user_agent")
             current_user_agent = request.META.get('HTTP_USER_AGENT', '')
 
-            if stored_user_agent and stored_user_agent != current_user_agent:
-                logger.error("Security environment breach alert: User Agent mutated across pipeline execution.")
+            # 🚀 FIX: Normalize strings by lowering case and stripping out all layout whitespace variation
+            norm_stored = re.sub(r'\s+', '', str(stored_user_agent)).lower() if stored_user_agent else ""
+            norm_current = re.sub(r'\s+', '', str(current_user_agent)).lower() if current_user_agent else ""
+
+            if norm_stored and norm_stored != norm_current:
+                logger.error(f"Security environment breach alert: User Agent mutated across pipeline execution.\nStored: {stored_user_agent}\nCurrent: {current_user_agent}")
                 raise AuthenticationFailed("Security environment shift detected. Access Denied.")
 
         # 5. ⚡ HIGH-PERFORMANCE MULTI-TIER PROFILE HYDRATION STRATEGY
@@ -144,7 +151,8 @@ class RedisTokenAuthentication(BaseAuthentication):
             except Exception as cache_write_err:
                 logger.error(f"Non-blocking error saving profile payload into Redis cache: {str(cache_write_err)}")
 
-        return (user, payload)
+        # 🟢 FIXED: Return the original string token to fulfill DRF expected interface contracts downstream
+        return (user, token_string)
 
     def authenticate_header(self, request):
         return 'Bearer'

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Notes{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* =====================================================================
+           💎 DYNAMIC GLOBAL DESIGN SYSTEM VARIABLES
+           ===================================================================== */
+        :root {
+            /* Light Mode Default Variables */
+            --mac-window-bg: #ffffff;
+            --mac-sidebar-bg: #f4f5f7;
+            --mac-text-title: #1d1d1f;
+            --mac-text-body: #424245;
+            --mac-text-muted: #86868b;
+            --mac-border: rgba(0, 0, 0, 0.08);
+            --mac-bubble-other: #e9e9eb;
+
+            /* Legacy & Global Variable fallbacks */
+            --dark-bg: #0e1621;
+            --panel-bg: #17212b;
+            --border-color: #24303f;
+            --text-main: #f5f6f7;
+            --text-muted: #7f8c9a;
+            --hover-bg: #202b36;
+            
+            /* Mutated state parameters */
+            --accent-blue: #007aff;
+            --mac-active-blue: var(--accent-blue);
+            --chat-font-size: 14px;
+            --current-wallpaper: #ffffff;
+        }
+
+        /* 🌌 DARK ENVIRONMENT OVERRIDES (Applied instantly via class)
+           html.dark-mode-active beats child-template :root light defaults */
+        html.dark-mode-active {
+            --mac-window-bg: #0e1621;
+            --mac-sidebar-bg: #17212b;
+            --mac-text-title: #f5f6f7;
+            --mac-text-body: #cdcdcd;
+            --mac-text-muted: #7f8c9a;
+            --mac-border: #24303f;
+            --mac-bubble-other: #24303f;
+            
+            /* Match legacy variables with true black look */
+            --dark-bg: #0e1621;
+            --panel-bg: #17212b;
+            --border-color: #24303f;
+            --text-main: #f5f6f7;
+            --hover-bg: #202b36;
+        }
+
+        /* Smooth custom scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--mac-window-bg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--mac-border);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue);
+        }
+    </style>
+
+    <script>
+        /* =====================================================================
+           ⚡ ANTI-FLICKER DESIGN ENGINE (RUNS IMMEDIATELY BEFORE BODY PARSE)
+           ===================================================================== */
+        (function () {
+            const preservedTheme = localStorage.getItem('user_theme_color');
+            const preservedSize = localStorage.getItem('user_text_size');
+            const preservedNightMode = localStorage.getItem('user_night_mode');
+            const preservedWallpaper = localStorage.getItem('user_chat_wallpaper');
+            
+            // 1. Restore Theme Color
+            if (preservedTheme) {
+                document.documentElement.style.setProperty('--accent-blue', preservedTheme);
+                document.documentElement.style.setProperty('--mac-active-blue', preservedTheme);
+            }
+            
+            // 2. Restore Font Size
+            if (preservedSize) {
+                document.documentElement.style.setProperty('--chat-font-size', preservedSize);
+            }
+            
+            // 3. Restore Night/Dark Theme State (default: manual_on when unset)
+            if (preservedNightMode !== 'manual_off') {
+                document.documentElement.classList.add('dark-mode-active');
+            } else {
+                document.documentElement.classList.remove('dark-mode-active');
+            }
+
+            // 4. Restore Chat Wallpaper State
+            if (preservedWallpaper) {
+                var wallpaperMap = {
+                    default_dark: '#0e1621',
+                    matrix_blend: 'linear-gradient(135deg, #15202b 0%, #0e1621 100%)',
+                    deep_purple: 'linear-gradient(135deg, #181124 0%, #09060f 100%)'
+                };
+                var resolvedWallpaper = wallpaperMap[preservedWallpaper] || preservedWallpaper;
+                document.documentElement.style.setProperty('--current-wallpaper', resolvedWallpaper);
+            }
+        })();
+    </script>
+</head>
+<body style="background-color: var(--mac-window-bg); color: var(--mac-text-body);" class="min-h-screen flex items-center justify-center p-4 md:p-6 font-sans antialiased transition-colors duration-200">
+
+    {% block content %}
+    {% endblock %}
+
+</body>
+</html>

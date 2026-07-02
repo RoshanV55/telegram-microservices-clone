@@ -2,6 +2,7 @@ import os
 import uuid
 from django.db import models #type:ignore 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin #type:ignore
+from .storage import OverwriteStorage  # ✨ Imported from your local storage.py file
 
 # Helper function to name and organize uploaded files by user ID
 def user_profile_pic_path(instance, filename):
@@ -34,7 +35,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     bio = models.TextField(max_length=500, null=True, blank=True)
     
     # 🚀 Swapped profile_pic_url from URLField to ImageField
-    profile_pic = models.ImageField(upload_to=user_profile_pic_path, null=True, blank=True)
+    profile_pic = models.ImageField(
+        upload_to=user_profile_pic_path, 
+        storage=OverwriteStorage(),  # ✨ Fixed: Uses your decoupled storage engine wrapper
+        null=True, 
+        blank=True
+    )
     
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
@@ -67,3 +73,49 @@ class Contact(models.Model):
 
     class Meta:
         unique_together = ('user', 'contact_phone_number')
+        
+
+
+class UserAppearance(models.Model):
+    """
+    Isolated persistent storage tracking custom design preferences for the
+    chat service layout. Synced asynchronously and mirrored to client-side localStorage.
+    """
+    NIGHT_MODE_CHOICES = [
+        ('auto', 'Automatic'),
+        ('manual_on', 'Always Dark'),
+        ('manual_off', 'Disabled'),
+    ]
+
+    user = models.OneToOneField(
+        User, 
+        on_delete=models.CASCADE, 
+        related_name='appearance',
+        help_text="The core identity profile instance linked to these visual variables."
+    )
+    theme_color = models.CharField(
+        max_length=10, 
+        default='#5288c1',
+        help_text="Hex color code sequence representing the primary accent color layout selection."
+    )
+    chat_wallpaper = models.CharField(
+        max_length=50, 
+        default='default_dark',
+        help_text="Descriptor token indicating the background wallpaper configuration layer option."
+    )
+    text_size = models.CharField(
+        max_length=10, 
+        default='14px',
+        help_text="CSS font scale unit defining typography size ranges across conversation bubbles."
+    )
+    night_mode = models.CharField(
+        max_length=20, 
+        choices=NIGHT_MODE_CHOICES, 
+        default='manual_on',
+        help_text="Automated rule defining interval handling logic cycles."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "User Appearance Setting"
+        verbose_name_plural = "User Appearance Settings"

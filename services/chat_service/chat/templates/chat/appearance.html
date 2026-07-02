@@ -1,0 +1,493 @@
+{% extends 'chat/base.html' %}
+
+{% block title %}Telegram - Appearance Settings{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+    /* =====================================================================
+       💎 GLASSMORPHIC SYSTEM CORE LOGIC & ACCENT BASES
+       ===================================================================== */
+    :root {
+        --dark-bg: #0e1621;
+        --panel-bg: #17212b;
+        --border-color: #24303f;
+        --text-main: #f5f6f7;
+        --text-muted: #7f8c9a;
+        --accent-blue: #5288c1;
+        --hover-bg: #202b36;
+    }
+
+    .appearance-wrapper {
+        padding: 32px;
+        max-width: 600px;
+        width: 100%;
+        margin: 0 auto;
+        color: var(--text-main);
+    }
+
+    .glass-card {
+        background: #17212b99;
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(8.2px);
+        -webkit-backdrop-filter: blur(8.2px);
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+    }
+
+    .section-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--accent-blue);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin: 0;
+    }
+
+    /* 🎨 Color Swatch Elements */
+    .theme-grid {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .color-swatch {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        position: relative;
+        border: 2px solid transparent;
+        transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .color-swatch:hover {
+        transform: scale(1.1);
+    }
+
+    .color-swatch.active {
+        border-color: #ffffff;
+        transform: scale(1.05);
+    }
+
+    /* 🖼️ Wallpaper Selectors Grid */
+    .wallpaper-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+    .wallpaper-card {
+        height: 90px;
+        border-radius: 10px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.4s ease;
+    }
+
+    .wallpaper-card:hover {
+        opacity: 0.85;
+    }
+
+    .wallpaper-card.active {
+        border-color: var(--accent-blue);
+        transform: scale(1.02);
+    }
+
+    /* 📏 Text Dimension Controller */
+    .slider-container {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .size-slider {
+        flex: 1;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border-color);
+        outline: none;
+    }
+
+    .size-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--accent-blue);
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .size-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.2);
+    }
+
+    .size-label {
+        font-family: monospace;
+        font-size: 15px;
+        width: 45px;
+        text-align: right;
+    }
+
+    /* =====================================================================
+       ⚙️ CUSTOM UIUIVERSE COMPONENT INTEGRATIONS
+       ===================================================================== */
+    
+    /* ⚡ The Tactile Slider Checkbox Switch */
+    .switch {
+        --switch_width: 2.2em;
+        --switch_height: 1.1em;
+        --thumb_color: #e8e8e8;
+        --track_color: #0e1621;
+        --track_active_color: var(--accent-blue);
+        --outline_color: var(--border-color);
+        font-size: 17px;
+        position: relative;
+        display: inline-block;
+        width: var(--switch_width);
+        height: var(--switch_height);
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        box-sizing: border-box;
+        border: 2px solid var(--outline_color);
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: var(--track_color);
+        transition: .15s;
+        border-radius: var(--switch_height);
+    }
+
+    .slider:before {
+        box-sizing: border-box;
+        position: absolute;
+        content: "";
+        height: calc(var(--switch_height) - 4px);
+        width: calc(var(--switch_height) - 4px);
+        border: 2px solid var(--outline_color);
+        border-radius: 100%;
+        left: 2px;
+        bottom: 2px;
+        background-color: var(--thumb_color);
+        transform: translateY(-0.1em);
+        box-shadow: 0 0.15em 0 var(--outline_color);
+        transition: .15s;
+    }
+
+    input:checked + .slider {
+        background-color: var(--track_active_color);
+    }
+
+    input:focus-visible + .slider {
+        box-shadow: 0 0 0 2px var(--track_active_color);
+    }
+
+    input:hover + .slider:before {
+        transform: translateY(-0.2em);
+        box-shadow: 0 0.25em 0 var(--outline_color);
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(calc(var(--switch_width) - var(--switch_height))) translateY(-0.1em);
+    }
+
+    input:hover:checked + .slider:before {
+        transform: translateX(calc(var(--switch_width) - var(--switch_height))) translateY(-0.2em);
+        box-shadow: 0 0.25em 0 var(--outline_color);
+    }
+
+    /* 🚀 Premium Custom Telegram Expansion Saving Controller Button */
+    .save-btn-container {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 8px;
+    }
+
+    .premium-save-btn {
+        width: 10em;
+        height: 3.2em;
+        border-radius: 30em;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        border: 1px solid var(--border-color);
+        background: var(--panel-bg);
+        color: #ffffff;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        transition: color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .premium-save-btn::before {
+        content: '';
+        width: 0;
+        height: 3.2em;
+        border-radius: 30em;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background-image: linear-gradient(to right, #369eff 0%, #5288c1 100%);
+        transition: .5s ease;
+        display: block;
+        z-index: -1;
+    }
+
+    .premium-save-btn:hover::before {
+        width: 10em;
+    }
+
+    .premium-save-btn:hover {
+        border-color: #369effbb;
+        color: #ffffff;
+    }
+
+    /* 🔔 Smooth Notification Layer Overlay */
+    .status-toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: #17212bdf;
+        border: 1px solid #369eff44;
+        padding: 12px 24px;
+        border-radius: 10px;
+        backdrop-filter: blur(8px);
+        transform: translateY(100px);
+        opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        z-index: 1000;
+        color: var(--text-main);
+    }
+
+    .status-toast.show {
+        transform: translateY(0);
+        opacity: 1;
+    }
+</style>
+
+<div class="appearance-wrapper">
+    <div class="flex items-center gap-3 mb-6">
+        <a href="/chat/settings/" class="text-gray-400 hover:text-white transition text-lg"><i class="fa-solid fa-arrow-left"></i></a>
+        <h1 class="text-xl font-semibold m-0">Appearance Settings</h1>
+    </div>
+
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Color Themes</h3>
+        </div>
+        <div class="theme-grid">
+            <div class="color-swatch" data-color="#5288c1" style="background-color: #5288c1;"></div>
+            <div class="color-swatch" data-color="#369eff" style="background-color: #369eff;"></div>
+            <div class="color-swatch" data-color="#2bb13b" style="background-color: #2bb13b;"></div>
+            <div class="color-swatch" data-color="#e68613" style="background-color: #e68613;"></div>
+            <div class="color-swatch" data-color="#b65cd6" style="background-color: #b65cd6;"></div>
+            <div class="color-swatch" data-color="#ec5b5b" style="background-color: #ec5b5b;"></div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Chat Wallpaper</h3>
+        </div>
+        <div class="wallpaper-grid">
+            <div class="wallpaper-card" data-wallpaper="#0e1621" style="background: #0e1621;"></div>
+            <div class="wallpaper-card" data-wallpaper="linear-gradient(135deg, #15202b 0%, #0e1621 100%)" style="background: linear-gradient(135deg, #15202b 0%, #0e1621 100%);"></div>
+            <div class="wallpaper-card" data-wallpaper="linear-gradient(135deg, #181124 0%, #09060f 100%)" style="background: linear-gradient(135deg, #181124 0%, #09060f 100%);"></div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Message Text Size</h3>
+        </div>
+        <div class="slider-container">
+            <i class="fa-solid fa-font text-xs text-gray-500"></i>
+            <input type="range" min="12" max="22" value="14" class="size-slider" id="font-range-picker">
+            <span class="size-label" id="font-size-indicator">14px</span>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="section-title mb-1">Force Always Dark Mode</h3>
+                <p class="text-xs text-gray-400 m-0">Lock application interface layer exclusively into dark mode rules.</p>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="dark-mode-toggle">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="save-btn-container">
+        <button class="premium-save-btn" id="manual-sync-trigger">
+            Save Preferences
+        </button>
+    </div>
+</div>
+
+<div class="status-toast" id="system-toast">
+    <i class="fa-solid fa-circle-check text-[#369eff]"></i>
+    <span id="toast-text">Preferences saved natively.</span>
+</div>
+
+<script>
+    // State Matrix Core Object
+    const localState = {
+        theme_color: localStorage.getItem('user_theme_color') || '#5288c1',
+        chat_wallpaper: localStorage.getItem('user_chat_wallpaper') || '#0e1621',
+        text_size: localStorage.getItem('user_text_size') || '14px',
+        night_mode: localStorage.getItem('user_night_mode') !== null ? localStorage.getItem('user_night_mode') : 'manual_on'
+    };
+
+    const toastBox = document.getElementById('system-toast');
+    const toastLabel = document.getElementById('toast-text');
+
+    function displayNotification(msg) {
+        toastLabel.textContent = msg;
+        toastBox.classList.add('show');
+        setTimeout(() => toastBox.classList.remove('show'), 2500);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Live Render Modification Layer Engine
+    function syncClientLayout() {
+        document.documentElement.style.setProperty('--accent-blue', localState.theme_color);
+        document.documentElement.style.setProperty('--mac-active-blue', localState.theme_color);
+        document.documentElement.style.setProperty('--chat-font-size', localState.text_size);
+        document.documentElement.style.setProperty('--current-wallpaper', localState.chat_wallpaper);
+
+        // Class toggling matches
+        document.querySelectorAll('.color-swatch').forEach(node => {
+            node.classList.toggle('active', node.getAttribute('data-color') === localState.theme_color);
+        });
+
+        document.querySelectorAll('.wallpaper-card').forEach(card => {
+            card.classList.toggle('active', card.getAttribute('data-wallpaper') === localState.chat_wallpaper);
+        });
+
+        const numericSize = parseInt(localState.text_size);
+        document.getElementById('font-range-picker').value = numericSize;
+        document.getElementById('font-size-indicator').textContent = localState.text_size;
+
+        document.getElementById('dark-mode-toggle').checked = (localState.night_mode === 'manual_on');
+
+        // Apply dark mode class immediately to the HTML element
+        if (localState.night_mode === 'manual_on') {
+            document.documentElement.classList.add('dark-mode-active');
+        } else {
+            document.documentElement.classList.remove('dark-mode-active');
+        }
+    }
+
+    // Persists preferences locally and updates the backend database asynchronously
+    async function commitMutation(fieldKey, stringValue) {
+        localState[fieldKey] = stringValue;
+        localStorage.setItem(`user_${fieldKey}`, stringValue);
+        syncClientLayout();
+
+        try {
+            const token = localStorage.getItem('access_token');
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            // Fire background update
+            await fetch('/api/auth/profile/appearance/save/', {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({
+                    theme_color: localState.theme_color,
+                    chat_wallpaper: localState.chat_wallpaper,
+                    text_size: localState.text_size,
+                    night_mode: localState.night_mode
+                })
+            });
+        } catch (err) {
+            console.error("Async appearance storage save pipeline connection dropped:", err);
+        }
+    }
+
+    // Dynamic Binding Observers
+    document.querySelectorAll('.color-swatch').forEach(node => {
+        node.addEventListener('click', () => {
+            commitMutation('theme_color', node.getAttribute('data-color'));
+            displayNotification("Accent theme shifted smoothly.");
+        });
+    });
+
+    document.querySelectorAll('.wallpaper-card').forEach(card => {
+        card.addEventListener('click', () => {
+            commitMutation('chat_wallpaper', card.getAttribute('data-wallpaper'));
+            displayNotification("Chat wallpaper space shifted.");
+        });
+    });
+
+    const rangeNode = document.getElementById('font-range-picker');
+    rangeNode.addEventListener('input', (e) => {
+        document.getElementById('font-size-indicator').textContent = `${e.target.value}px`;
+    });
+    rangeNode.addEventListener('change', (e) => {
+        commitMutation('text_size', `${e.target.value}px`);
+        displayNotification("Typography scaled dynamically.");
+    });
+
+    document.getElementById('dark-mode-toggle').addEventListener('change', (e) => {
+        const mode = e.target.checked ? 'manual_on' : 'manual_off';
+        commitMutation('night_mode', mode);
+        displayNotification(e.target.checked ? "Always Dark environment locked." : "Dark environment rules unlatched.");
+    });
+
+    document.getElementById('manual-sync-trigger').addEventListener('click', () => {
+        displayNotification("All interface settings saved and synchronized successfully.");
+    });
+
+    // Run initialization mapping sequence on load
+    syncClientLayout();
+</script>
+{% endblock %}

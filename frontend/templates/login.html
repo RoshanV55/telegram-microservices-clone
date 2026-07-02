@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center bg-[#0e1621] text-[#fff] font-sans antialiased selection:bg-[#5288c1]/30">
+    <div class="w-full max-w-[420px] p-8 mx-4 bg-[#17212b] border border-[#24303f]/40 rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
+        
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#5288c1]/10 text-[#5288c1] mb-4 group-hover:scale-105 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-[#5288c1]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </div>
+            <h2 class="text-2xl font-semibold tracking-tight text-[#fff]">Sign In to Telegram clone</h2>
+            <p class="text-sm text-[#708499] mt-1.5" id="step-description">Please enter your matching credentials to access your secure chat workspace.</p>
+        </div>
+
+        <div id="alert-banner" class="hidden mb-5 p-3.5 rounded-xl border text-sm transition-all duration-200">
+            <div class="flex items-start gap-2.5">
+                <span id="alert-text" class="flex-1 leading-relaxed"></span>
+            </div>
+        </div>
+
+        <div id="credentials-stage" class="space-y-5">
+            <div>
+                <label for="username-input" class="block text-xs font-medium text-[#708499] uppercase tracking-wider mb-2">Username</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#708499] text-sm">@</span>
+                    <input type="text" id="username-input" name="username" autocomplete="username"
+                        class="w-full pl-9 pr-4 py-3 bg-[#24303f] border border-[#2f3e50] text-[#fff] text-sm rounded-xl focus:outline-none placeholder-[#50667a] transition-all duration-200"
+                        placeholder="username_core">
+                </div>
+            </div>
+
+            <div>
+                <label for="phone-input" class="block text-xs font-medium text-[#708499] uppercase tracking-wider mb-2">Phone Number</label>
+                <input type="tel" id="phone-input" name="phone_number" autocomplete="tel"
+                    class="w-full px-4 py-3 bg-[#24303f] border border-[#2f3e50] text-[#fff] text-sm rounded-xl focus:outline-none placeholder-[#50667a] transition-all duration-200"
+                    placeholder="+1 (555) 019-2834">
+            </div>
+
+            <div class="text-right">
+                <a href="{% url 'forgot_account_ui' %}" class="text-xs font-medium text-[#5288c1] hover:underline transition-colors">
+                    Forgot username or can't login?
+                </a>
+            </div>
+
+            <button type="button" onclick="requestLoginOTP()" id="btn-request" disabled
+                class="w-full mt-2 py-3 px-4 bg-[#5288c1]/50 cursor-not-allowed text-[#fff]/60 text-sm font-medium rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
+                <span>Send Authorization Code</span>
+            </button>
+        </div>
+
+        <div id="otp-stage" class="hidden space-y-5 transition-all duration-300">
+            <div>
+                <label for="otp-input" class="block text-xs font-medium text-[#708499] uppercase tracking-wider mb-2">Verification Token</label>
+                <input type="text" id="otp-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"
+                    class="w-full px-4 py-3 bg-[#24303f] border border-[#2f3e50] text-[#fff] text-center text-lg font-mono tracking-widest rounded-xl focus:outline-none placeholder-[#50667a] transition-all"
+                    placeholder="••••••">
+                <p class="text-[11px] text-[#708499] mt-2 text-center">We sent an activation code tracking signature to your device console.</p>
+            </div>
+
+            <button type="button" onclick="verifyLoginOTP()" id="btn-verify"
+                class="w-full py-3 px-4 bg-[#34c759] hover:bg-[#2eb14f] active:scale-[0.99] text-[#fff] text-sm font-medium rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
+                <span>Confirm Authentication</span>
+            </button>
+
+            <button type="button" onclick="resetWorkflow()" class="w-full text-xs text-[#708499] hover:text-[#5288c1] text-center block transition-colors mt-2">
+                ← Edit profile or phone number
+            </button>
+        </div>
+
+        <div class="flex justify-center items-center gap-2 mt-8">
+            <div id="dot-1" class="w-2 h-2 rounded-full bg-[#24303f] transition-all duration-300"></div>
+            <div id="dot-2" class="w-2 h-2 rounded-full bg-[#24303f] transition-all duration-300"></div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-[#24303f]/50 text-center">
+            <p class="text-xs text-[#708499]">
+                Don't have an account? 
+                <a href="{% url 'register_ui' %}" class="text-[#5288c1] hover:underline font-medium ml-0.5">Register now</a>
+            </p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let debounceTimer;
+
+    document.getElementById('username-input').addEventListener('input', debounceValidate);
+    document.getElementById('phone-input').addEventListener('input', debounceValidate);
+
+    function debounceValidate() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(asyncVerifyCredentials, 400);
+    }
+
+    async function asyncVerifyCredentials() {
+        const usernameInput = document.getElementById('username-input');
+        const phoneInput = document.getElementById('phone-input');
+        const btnRequest = document.getElementById('btn-request');
+        
+        const username = usernameInput.value.trim();
+        const phone = phoneInput.value.trim();
+
+        if (!username || !phone) {
+            resetFieldStyles(usernameInput);
+            resetFieldStyles(phoneInput);
+            setButtonState(btnRequest, false);
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/auth/login/check-credentials/", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ phone_number: phone, username: username })
+            });
+            const data = await response.json();
+
+            if (data.valid) {
+                setFieldValidStyle(usernameInput);
+                setFieldValidStyle(phoneInput);
+                setButtonState(btnRequest, true);
+                dismissAlert();
+            } else {
+                setFieldInvalidStyle(usernameInput);
+                setFieldInvalidStyle(phoneInput);
+                setButtonState(btnRequest, false);
+                triggerAlert("Credentials combination not found in database registry.");
+            }
+        } catch (err) {
+            console.error("Async lookup failure:", err);
+        }
+    }
+
+    function resetFieldStyles(el) {
+        el.className = "w-full " + (el.id === 'username-input' ? 'pl-9 ' : 'px-4 ') + "pr-4 py-3 bg-[#24303f] border border-[#2f3e50] text-[#fff] text-sm rounded-xl focus:outline-none focus:border-[#5288c1] focus:ring-1 focus:ring-[#5288c1] placeholder-[#50667a] transition-all duration-200";
+    }
+
+    // Dynamic Style Modifiers
+    function setFieldValidStyle(el) {
+        el.className = "w-full " + (el.id === 'username-input' ? 'pl-9 ' : 'px-4 ') + "pr-4 py-3 bg-[#1d2a2a] border border-[#34c759]/50 text-[#fff] text-sm rounded-xl focus:outline-none focus:ring-1 focus:ring-[#34c759] placeholder-[#50667a] transition-all duration-200 shadow-[0_0_10px_rgba(52,199,89,0.1)]";
+    }
+
+    function setFieldInvalidStyle(el) {
+        el.className = "w-full " + (el.id === 'username-input' ? 'pl-9 ' : 'px-4 ') + "pr-4 py-3 bg-[#2c1d21] border border-red-500/50 text-[#fff] text-sm rounded-xl focus:outline-none focus:ring-1 focus:ring-red-500 placeholder-[#50667a] transition-all duration-200 shadow-[0_0_10px_rgba(239,68,68,0.1)]";
+    }
+
+    function setButtonState(btn, enable) {
+        if (enable) {
+            btn.disabled = false;
+            btn.className = "w-full mt-2 py-3 px-4 bg-[#5288c1] hover:bg-[#4374a5] active:scale-[0.99] text-[#fff] text-sm font-medium rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer";
+        } else {
+            btn.disabled = true;
+            btn.className = "w-full mt-2 py-3 px-4 bg-[#5288c1]/40 text-[#fff]/50 text-sm font-medium rounded-xl transition-all shadow-none flex items-center justify-center gap-2 cursor-not-allowed";
+        }
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function triggerAlert(message, isError = true) {
+        const banner = document.getElementById('alert-banner');
+        const textContainer = document.getElementById('alert-text');
+        
+        textContainer.innerText = message;
+        banner.className = `mb-5 p-3.5 rounded-xl border text-sm transition-all duration-200 ${
+            isError 
+            ? 'bg-red-500/10 border-red-500/20 text-red-400' 
+            : 'bg-green-500/10 border-green-500/20 text-green-400'
+        }`;
+        banner.classList.remove('hidden');
+    }
+
+    function dismissAlert() {
+        document.getElementById('alert-banner').classList.add('hidden');
+    }
+
+    async function requestLoginOTP() {
+        dismissAlert();
+        const username = document.getElementById('username-input').value.trim();
+        const phone = document.getElementById('phone-input').value.trim();
+        const btn = document.getElementById('btn-request');
+
+        btn.disabled = true;
+        btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-1"></span> Dispatched...`;
+
+        try {
+            const response = await fetch("{% url 'login_request' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ phone_number: phone, username: username })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                document.getElementById('credentials-stage').classList.add('hidden');
+                document.getElementById('otp-stage').classList.remove('hidden');
+                document.getElementById('step-description').innerText = "Provide the secure OTP string deployed across your service logs.";
+                
+                document.getElementById('dot-1').classList.replace('bg-[#5288c1]', 'bg-[#24303f]');
+                document.getElementById('dot-2').classList.replace('bg-[#24303f]', 'bg-[#5288c1]');
+            } else {
+                triggerAlert(data.error || "The requested user profile does not exist.");
+                setButtonState(btn, true);
+                btn.innerText = "Send Authorization Code";
+            }
+        } catch (err) {
+            console.error(err);
+            triggerAlert("Connection dropped with security authentication cluster nodes.");
+            setButtonState(btn, true);
+            btn.innerText = "Send Authorization Code";
+        }
+    }
+
+    async function verifyLoginOTP() {
+        dismissAlert();
+        const phone = document.getElementById('phone-input').value.trim();
+        const otp = document.getElementById('otp-input').value.trim();
+        const btn = document.getElementById('btn-verify');
+
+        if (!otp) {
+            triggerAlert("Verification OTP field cannot remain empty.");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full mr-1"></span> Processing...`;
+
+        try {
+            const response = await fetch("{% url 'login_verify' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ phone_number: phone, otp: otp })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                triggerAlert(data.message, false);
+                
+                localStorage.setItem('access_token', data.tokens.access);
+                localStorage.setItem('refresh_token', data.tokens.refresh);
+                localStorage.setItem('user_id', data.user.id);
+
+                document.getElementById('dot-2').className = "w-2 h-2 rounded-full bg-[#34c759]";
+
+                setTimeout(() => {
+                    window.location.href = data.redirect_url;
+                }, 1000);
+            } else {
+                triggerAlert(data.error || "Invalid or expired confirmation token.");
+                btn.disabled = false;
+                btn.innerText = "Confirm Authentication";
+            }
+        } catch (err) {
+            console.error(err);
+            triggerAlert("Failed to confirm security state validation arrays.");
+            btn.disabled = false;
+            btn.innerText = "Confirm Authentication";
+        }
+    }
+
+    function resetWorkflow() {
+        dismissAlert();
+        document.getElementById('otp-stage').classList.add('hidden');
+        document.getElementById('credentials-stage').classList.remove('hidden');
+        document.getElementById('step-description').innerText = "Please enter your matching credentials to access your secure chat workspace.";
+        
+        resetFieldStyles(document.getElementById('username-input'));
+        resetFieldStyles(document.getElementById('phone-input'));
+        document.getElementById('username-input').value = "";
+        document.getElementById('phone-input').value = "";
+
+        document.getElementById('dot-1').className = "w-2 h-2 rounded-full bg-[#24303f]";
+        document.getElementById('dot-2').className = "w-2 h-2 rounded-full bg-[#24303f]";
+        
+        setButtonState(document.getElementById('btn-request'), false);
+        document.getElementById('btn-request').innerText = "Send Authorization Code";
+    }
+</script>
+{% endblock %}

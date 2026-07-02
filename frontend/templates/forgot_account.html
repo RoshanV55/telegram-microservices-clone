@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}Telegram - Account Recovery{% endblock %}
+
+{% block content %}
+<style>
+    /* =====================================================================
+       🔒 INTEGRATED SPLIT OTP INDIVIDUAL CHARACTER FIELD BLOCK
+       ===================================================================== */
+    .otp-inputs-row {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .otp-digit-box {
+        color: #ffffff;
+        height: 2.5em;
+        width: 2.5em;
+        text-align: center;
+        background: #24303f;
+        outline: none;
+        border: 1px solid #2f3e50;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .otp-digit-box:focus {
+        outline: none;
+        border-color: #5288c1;
+        box-shadow: 0 0 0 2px rgba(82, 136, 193, 0.2);
+    }
+</style>
+
+<div class="w-full max-w-md bg-[#17212b] border border-[#24303f] p-8 rounded-xl shadow-2xl text-white">
+    
+    <div id="step-identity">
+        <h2 class="text-xl font-semibold mb-2 text-[#5288c1]">Find Your Account</h2>
+        <p class="text-sm text-gray-400 mb-6">Enter your username or phone number. You can type in the search box to find your profile details instantly.</p>
+        
+        <div class="relative mb-6">
+            <label class="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-2">Search Handle / Identity</label>
+            <input type="text" id="username-input" 
+                   class="w-full bg-[#24303f] border border-[#2f3e50] rounded-lg p-3 text-sm focus:outline-none focus:border-[#5288c1] transition text-white placeholder-gray-500"
+                   placeholder="Type username, first name or phone..." autocomplete="off">
+            
+            <div id="search-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-[#17212b] border border-[#2f3e50] rounded-lg max-h-60 overflow-y-auto z-50 shadow-2xl">
+            </div>
+        </div>
+
+        <div id="identity-error" class="hidden text-sm bg-red-900/40 border border-red-500/50 p-3 rounded-lg mb-4 text-red-200"></div>
+
+        <button id="btn-request-otp" disabled
+                class="w-full bg-gray-600 cursor-not-allowed text-white font-medium p-3 rounded-lg text-sm transition focus:outline-none">
+            Send Recovery Code
+        </button>
+    </div>
+
+    <div id="step-otp" class="hidden">
+        <h2 class="text-xl font-semibold mb-2 text-[#5288c1]">Verify OTP Signature</h2>
+        <p class="text-sm text-gray-400 mb-6" id="otp-hint-text">A one-time verification passcode was dispatched securely to your account configuration layer.</p>
+
+        <div class="mb-6">
+            <label class="block text-xs font-medium uppercase tracking-wider text-gray-400 mb-2 text-center">Security Verification Token</label>
+            
+            <div class="otp-inputs-row">
+                <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+            </div>
+        </div>
+
+        <div id="otp-error" class="hidden text-sm bg-red-900/40 border border-red-500/50 p-3 rounded-lg mb-4 text-red-200"></div>
+
+        <button id="btn-verify-otp"
+                class="w-full bg-[#5288c1] hover:bg-[#4372a3] text-white font-medium p-3 rounded-lg text-sm transition shadow-md focus:outline-none">
+            Complete Verification Access
+        </button>
+    </div>
+
+</div>
+
+<script>
+    let currentUserId = null;
+    let selectedUsername = null;
+    let searchDebounceTimer = null;
+
+    const usernameInput = document.getElementById('username-input');
+    const searchDropdown = document.getElementById('search-dropdown');
+    const btnRequestOtp = document.getElementById('btn-request-otp');
+    const otpBoxes = document.querySelectorAll('.otp-digit-box');
+
+    // Smooth forward auto-focus and reverse correction handling loops
+    otpBoxes.forEach((box, index) => {
+        box.addEventListener('input', (e) => {
+            if (e.target.value.length >= 1) {
+                if (index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
+            }
+        });
+
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !e.target.value) {
+                if (index > 0) {
+                    otpBoxes[index - 1].focus();
+                }
+            }
+        });
+    });
+
+    function getCombinedOtpValue() {
+        let compiledStr = '';
+        otpBoxes.forEach(box => {
+            compiledStr += box.value.trim();
+        });
+        return compiledStr;
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    usernameInput.addEventListener('input', () => {
+        clearTimeout(searchDebounceTimer);
+        const query = usernameInput.value.trim();
+
+        if (query.length < 2) {
+            searchDropdown.classList.add('hidden');
+            return;
+        }
+
+        searchDebounceTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/api/auth/forgot-account/search/?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (data.profiles && data.profiles.length > 0) {
+                    searchDropdown.innerHTML = '';
+                    data.profiles.forEach(p => {
+                        const row = document.createElement('div');
+                        row.className = `flex items-center gap-3 p-3 hover:bg-[#24303f] cursor-pointer border-b border-[#2f3e50]/30 transition last:border-0 ${!p.recoverable ? 'opacity-50' : ''}`;
+                        
+                        const avatarHtml = p.profile_pic 
+                            ? `<img src="/media/${p.profile_pic}" class="w-8 h-8 rounded-full object-cover">`
+                            : `<div class="w-8 h-8 rounded-full bg-[#5288c1] flex items-center justify-center font-semibold text-xs text-white">${p.first_name.substring(0,2).toUpperCase()}</div>`;
+
+                        row.innerHTML = `
+                            ${avatarHtml}
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium truncate text-white">${p.first_name}</p>
+                                <p class="text-xs text-gray-400 truncate">@${p.username}</p>
+                            </div>
+                            ${!p.recoverable ? '<span class="text-[10px] bg-red-900/60 text-red-300 px-2 py-0.5 rounded border border-red-700/50">No Email Set</span>' : ''}
+                        `;
+
+                        if (p.recoverable) {
+                            row.addEventListener('click', () => {
+                                selectedUsername = p.username;
+                                usernameInput.value = `${p.first_name} (@${p.username})`;
+                                searchDropdown.classList.add('hidden');
+                                
+                                btnRequestOtp.disabled = false;
+                                btnRequestOtp.className = "w-full bg-[#5288c1] hover:bg-[#4372a3] text-white font-medium p-3 rounded-lg text-sm transition shadow-md focus:outline-none";
+                            });
+                        }
+                        searchDropdown.appendChild(row);
+                    });
+                    searchDropdown.classList.remove('hidden');
+                } else {
+                    searchDropdown.classList.add('hidden');
+                }
+            } catch (e) {
+                console.error("Profile dynamic tracking failure:", e);
+            }
+        }, 300);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!usernameInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+            searchDropdown.classList.add('hidden');
+        }
+    });
+
+    btnRequestOtp.addEventListener('click', async () => {
+        if (!selectedUsername) return;
+        const errDiv = document.getElementById('identity-error');
+        errDiv.classList.add('hidden');
+
+        try {
+            const res = await fetch('/api/auth/forgot-account/request-otp/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: selectedUsername })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                currentUserId = data.user_id;
+                document.getElementById('otp-hint-text').textContent = `Verification code dispatched to your registered backup address: ${data.masked_email || 'configured email'}`;
+                document.getElementById('step-identity').classList.add('hidden');
+                document.getElementById('step-otp').classList.remove('hidden');
+                setTimeout(() => { if(otpBoxes[0]) otpBoxes[0].focus(); }, 100);
+            } else {
+                errDiv.textContent = data.error || "Failed to dispatch recovery parameters.";
+                errDiv.classList.remove('hidden');
+            }
+        } catch (e) {
+            errDiv.textContent = "Network error communicating with identity core layout.";
+            errDiv.classList.remove('hidden');
+        }
+    });
+
+    document.getElementById('btn-verify-otp').addEventListener('click', async () => {
+        const otp = getCombinedOtpValue();
+        const errDiv = document.getElementById('otp-error');
+        errDiv.classList.add('hidden');
+
+        if (otp.length < 6) {
+            errDiv.textContent = "Please provide all 6 digits of your signature verification token.";
+            errDiv.classList.remove('hidden');
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/auth/forgot-account/verify-otp/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: currentUserId, otp })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                if (data.tokens) {
+                    localStorage.setItem('access_token', data.tokens.access);
+                    localStorage.setItem('refresh_token', data.tokens.refresh);
+                }
+                if (data.user && data.user.id) {
+                    localStorage.setItem('user_id', data.user.id);
+                }
+                window.location.href = data.redirect_url || '/chat/room/';
+            } else {
+                errDiv.textContent = data.error || "Verification code mismatch.";
+                errDiv.classList.remove('hidden');
+            }
+        } catch (e) {
+            errDiv.textContent = "Network error verifying recovery sequence keys.";
+            errDiv.classList.remove('hidden');
+        }
+    });
+</script>
+{% endblock %}

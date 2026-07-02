@@ -3,7 +3,10 @@ networks:
     driver: bridge
 
 services:
-  # 1. PRIMARY DB NODE (Handles Writes & Reads)
+  # =========================================================================
+  # 🔐 SERVICE 1 & 2: AUTH & PROFILE INFRASTRUCTURE (RELATIONAL ACID LAYER)
+  # =========================================================================
+
   telegram_auth_db:
     image: postgres:15-alpine
     container_name: telegram_auth_db
@@ -20,7 +23,6 @@ services:
       - postgres_auth_primary_data:/var/lib/postgresql/data
       - ./infrastructure/postgres/init-replication.sql:/docker-entrypoint-initdb.d/init-replication.sql
 
-  # 2. SYNCHRONOUS WRITE REPLICA (W=2 Quorum)
   telegram_auth_db_sync_write:
     image: postgres:15-alpine
     container_name: telegram_auth_db_sync_write
@@ -51,7 +53,6 @@ services:
     volumes:
       - postgres_auth_sync_write_data:/var/lib/postgresql/data
 
-  # 3. DEDICATED READ REPLICA
   telegram_auth_db_read_only:
     image: postgres:15-alpine
     container_name: telegram_auth_db_read_only
@@ -84,7 +85,6 @@ services:
     volumes:
       - postgres_auth_read_only_data:/var/lib/postgresql/data
 
-  # ⚠️ BLAZING FAST CACHE & TOKEN MANAGER LAYER
   telegram_session_cache:
     image: redis:7-alpine
     container_name: telegram_session_cache
@@ -95,7 +95,154 @@ services:
     networks:
       - telegram_network
 
-  # App Server 1
+  # =========================================================================
+  # 🚀 SERVICE 3: REAL-TIME MESSAGING DISTRIBUTED NOSQL LAYER (AP-FOCUSED)
+  # =========================================================================
+
+  scylla_node_1:
+    image: scylladb/scylla:5.4
+    container_name: telegram_scylla_node_1
+    restart: on-failure
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --aio=0
+    ports:
+      - "9042:9042"
+    volumes:
+      - scylla_data_node_1:/var/lib/scylla
+    networks:
+      - telegram_network
+
+  scylla_node_2:
+    image: scylladb/scylla:5.4
+    container_name: telegram_scylla_node_2
+    restart: on-failure
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --seeds telegram_scylla_node_1 --aio=0
+    volumes:
+      - scylla_data_node_2:/var/lib/scylla
+    networks:
+      - telegram_network
+    depends_on:
+      - scylla_node_1
+
+  scylla_node_3:
+    image: scylladb/scylla:5.4
+    container_name: telegram_scylla_node_3
+    restart: on-failure
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --seeds telegram_scylla_node_1 --aio=0
+    volumes:
+      - scylla_data_node_3:/var/lib/scylla
+    networks:
+      - telegram_network
+    depends_on:
+      - scylla_node_1
+
+  # Automated Migration Hook for Scylla Topology Schema
+  telegram_scylla_migrator:
+    image: python:3.11-slim
+    container_name: telegram_scylla_migrator
+    volumes:
+      - ./infrastructure/scylla/init.cql:/init.cql
+    networks:
+      - telegram_network
+    depends_on:
+      - scylla_node_1
+    entrypoint: |
+      bash -c '
+      pip install --no-cache-dir scylla-driver
+      
+      echo "🚀 Writing native Python migration runner script..."
+      cat << "EOF" > /tmp/migrate.py
+      import time
+      from cassandra.cluster import Cluster
+      
+      print("Waiting for Scylla network routing layer to open...")
+      while True:
+          try:
+              cluster = Cluster(["scylla_node_1"], port=9042)
+              session = cluster.connect()
+              print("Connection established. Waiting 15 seconds for internal node coordination...")
+              time.sleep(15)
+              break
+          except Exception:
+              time.sleep(2)
+      
+      print("Reading /init.cql schema profiles...")
+      with open("/init.cql", "r") as f:
+          statements = [s.strip() for s in f.read().split(";") if s.strip() and not s.strip().startswith("--")]
+      
+      print(f"Executing {len(statements)} migration blocks...")
+      for statement in statements:
+          try:
+              session.execute(statement, timeout=60.0)
+              print("✔ Statement executed successfully.")
+          except Exception as e:
+              print(f"❌ Error executing statement: {e}")
+              raise e
+              
+      cluster.shutdown()
+      print("✅ All database schema migrations successfully applied!")
+      EOF
+      
+      echo "🚀 Starting migration runner execution layer..."
+      python3 /tmp/migrate.py
+      
+      touch /tmp/migration_done
+      exec tail -f /dev/null
+      '
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/migration_done"]
+      interval: 5s
+      timeout: 2s
+      retries: 25        # 🚀 INCREASED: Extended from 15 to 25 loops
+      start_period: 60s  # 🚀 ADDED: Gives pip and scylla cluster coordination a 60s head-start before checking health status
+
+  # Real-Time WebSocket Application Node 1
+  telegram_chat_1_server:
+    build:
+      context: ./services/chat_service
+      dockerfile: Dockerfile
+    container_name: telegram_chat_1_server
+    restart: on-failure
+    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+    ports:
+      - "8011:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./services/chat_service:/app
+    networks:
+      - telegram_network
+    depends_on:
+      telegram_session_cache:
+        condition: service_started
+      telegram_scylla_migrator:
+        condition: service_healthy
+
+  # Real-Time WebSocket Application Node 2
+  telegram_chat_2_server:
+    build:
+      context: ./services/chat_service
+      dockerfile: Dockerfile
+    container_name: telegram_chat_2_server
+    restart: on-failure
+    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+    ports:
+      - "8012:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./services/chat_service:/app
+    networks:
+      - telegram_network
+    depends_on:
+      telegram_session_cache:
+        condition: service_started
+      telegram_scylla_migrator:
+        condition: service_healthy
+
+  # =========================================================================
+  # 🛰️ APP SERVERS & GATEWAY LAYER
+  # =========================================================================
+
   telegram_clone_1_app_server:
     build:
       context: ./services/auth_service
@@ -108,16 +255,15 @@ services:
       - .env
     volumes:
       - ./services/auth_service:/app
-      # 🚀 Fixed: Removed the breaking double dot! Point directly to the root frontend
       - ./frontend:/frontend
-      - ./services/auth_service/media:/app/media
+      - ./shared_media_uploads:/app/media
+      - ./services/chat_service/chat/templates/chat:/frontend/templates/chat
     networks:
       - telegram_network
     depends_on:
       - telegram_auth_db
       - telegram_session_cache
 
-  # App Server 2
   telegram_clone_2_app_server:
     build:
       context: ./services/auth_service
@@ -130,16 +276,15 @@ services:
       - .env
     volumes:
       - ./services/auth_service:/app
-      # 🚀 Fixed: Removed the breaking double dot! Point directly to the root frontend
       - ./frontend:/frontend
-      - ./services/auth_service/media:/app/media
+      - ./shared_media_uploads:/app/media
+      - ./services/chat_service/chat/templates/chat:/frontend/templates/chat
     networks:
       - telegram_network
     depends_on:
       - telegram_auth_db
       - telegram_session_cache
 
-  # Kong API Gateway
   telegram_kong_gateway:
     image: kong:latest
     container_name: telegram_kong_gateway
@@ -158,8 +303,9 @@ services:
     depends_on:
       - telegram_clone_1_app_server
       - telegram_clone_2_app_server
+      - telegram_chat_1_server
+      - telegram_chat_2_server
 
-  # Visual GUI for Kong DB-less Mode
   telegram_kong_gui:
     image: pantsel/konga:latest
     container_name: telegram_kong_gui
@@ -176,3 +322,6 @@ volumes:
   postgres_auth_primary_data:
   postgres_auth_sync_write_data:
   postgres_auth_read_only_data:
+  scylla_data_node_1:
+  scylla_data_node_2:
+  scylla_data_node_3:

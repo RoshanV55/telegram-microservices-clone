@@ -14,13 +14,11 @@ from pathlib import Path
 from dotenv import load_dotenv #type: ignore 
 import mimetypes
 
-
-
 # 1. Define BASE_DIR first so Python knows where it is
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-MEDIA_ROOT=os.path.join(BASE_DIR, 'media')
-MEDIA_URL='/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+MEDIA_URL = '/media/'
 
 mimetypes.add_type("video/mp4", ".mp4", True)
 
@@ -48,7 +46,6 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 DEBUG = os.getenv('DJANGO_DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['*']
-
 
 # Application definition
 
@@ -94,9 +91,7 @@ TEMPLATES = [
     },
 ]
 
-
 WSGI_APPLICATION = 'config.wsgi.application'
-
 
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
@@ -140,7 +135,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/5.0/topics/i18n/
 
@@ -152,19 +146,15 @@ USE_I18N = True
 
 USE_TZ = True
 
-
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
 AUTH_USER_MODEL = 'authentication.User'
-
 
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'no-reply@telegram-clone.local'
-
 
 CACHES = {
     # 🟢 PROFILE LAYER: Used for long-lived usernames, bios, and profile details
@@ -175,15 +165,26 @@ CACHES = {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }
     },
-    # 🔴 SECURITY LAYER: Used exclusively for single-use token families, fingerprints, and rate-limits
-    "sessions": {
+    # 🔴 SECURITY LAYER KEY A: Perfectly matches calls to caches['session_cache'] inside views.py
+    "session_cache": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": "redis://telegram_session_cache:6379/1", # 👈 Maps to DB 1 (Isolated)
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         }
+    },
+    # 🔴 SECURITY LAYER KEY B: Explicitly satisfies calls to caches['sessions'] inside authentication/services.py
+    "sessions": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://telegram_session_cache:6379/1", # 👈 Points to the exact same shared DB 1
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
     }
 }
+
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "session_cache"
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [

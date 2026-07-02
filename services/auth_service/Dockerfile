@@ -13,7 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev &
 
 # Copy and install our Python packages
 COPY requirements.txt /app/
-RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of our application code (when we generate it)
+# 🚀 OPTIMIZATION: Replaces --no-cache-dir to allow caching of unchanged packages
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip && \
+    pip install -r requirements.txt
+
+# Copy the rest of our application code
 COPY . /app/

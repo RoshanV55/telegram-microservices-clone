@@ -25,7 +25,7 @@
 
         <div class="w-full space-y-6">
             <div id="view-phone" class="view-step block">
-                <h2 class="text-xl font-medium text-white text-center mb-1">Your Phone Number</h2>
+                <h2 class="text-xl font-medium text-white text-center mb-1">Enter Your Phone Number To register </h2>
                 <p class="text-[#708499] text-xs text-center mb-6">Please confirm your country code and enter your mobile phone number.</p>
                 
                 <div class="space-y-4">
@@ -180,8 +180,9 @@
     // Step 2: Verify Phone OTP
     async function verifyReceivedOTP() {
         const otpInput = document.getElementById('input-otp').value.replace(/[^0-9]/g, '');
-        if (otpInput.length < 5) {
-            showAlert("Please provide the complete verification code.");
+        
+        if (otpInput.length !== 6) {
+            showAlert("Please provide the complete 6-digit verification code.");
             return;
         }
 
@@ -269,13 +270,21 @@
         }
     }
 
-    // Step 4: Verify Email OTP Token
+    // Step 4: Verify Email OTP Token & Route to Profile Setup Workspace
     async function verifyEmail2FA() {
+        const backupEmailField = document.getElementById('input-backup-email').value.trim();
         const emailOtpInput = document.getElementById('input-email-otp').value.replace(/[^0-9]/g, '');
         const authToken = localStorage.getItem('access_token');
 
-        if (!emailOtpInput) {
-            showAlert("Please enter the confirmation code.");
+        const computedEmailValue = targetedBackupEmail || backupEmailField;
+
+        if (!computedEmailValue || !computedEmailValue.includes('@')) {
+            showAlert("Email identification context lost. Please enter your email again.");
+            return;
+        }
+
+        if (emailOtpInput.length !== 6) {
+            showAlert("Please enter the complete 6-digit confirmation code.");
             return;
         }
 
@@ -290,7 +299,7 @@
                     'Authorization': `Bearer ${authToken}`
                 },
                 body: JSON.stringify({
-                    email: targetedBackupEmail,
+                    email: computedEmailValue,
                     otp: emailOtpInput
                 })
             });
@@ -298,16 +307,22 @@
             const data = await response.json();
 
             if (response.ok) {
-                showAlert("Backup email verified successfully! Redirecting to profile configuration...", false);
+                showAlert("Backup email verified successfully! Opening Profile Setup...", false);
                 document.getElementById('dot-2').classList.replace('bg-[#5288c1]', 'bg-[#24303f]');
                 document.getElementById('dot-3').classList.replace('bg-[#24303f]', 'bg-[#5288c1]');
                 
                 setTimeout(() => {
-                    // 🚀 Redirect cleanly to the standalone profile setup page
+                    // 🎯 REDIRECT TARGET SEAMLESS CONNECTION: Points precisely to your view path
                     window.location.href = '/api/auth/profile-setup/';
                 }, 1500);
             } else {
-                showAlert(data.error || "The confirmation code is invalid or has expired.");
+                if (data.email) { 
+                    showAlert("Validation error regarding your email: " + data.email[0]);
+                } else if (data.otp) {
+                    showAlert("Validation error regarding your code: " + data.otp[0]);
+                } else {
+                    showAlert(data.error || "The confirmation code is invalid or has expired.");
+                }
             }
         } catch (err) {
             showAlert("Error writing 2FA data verification token streams.");

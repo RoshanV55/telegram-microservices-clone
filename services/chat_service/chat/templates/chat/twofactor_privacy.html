@@ -1,0 +1,454 @@
+{% extends 'chat/base.html' %}
+{% block title %}Telegram - Two-Factor Privacy{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --dark-bg: #0e1621;
+        --panel-bg: #17212b;
+        --border-color: #24303f;
+        --text-main: #f5f6f7;
+        --text-muted: #7f8c9a;
+        --accent-blue: #5288c1;
+        --hover-bg: #202b36;
+        --danger-red: #ec5b5b;
+    }
+    
+    .privacy-settings-container {
+        padding: 32px;
+        max-width: 640px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .privacy-title {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 24px;
+        color: var(--text-main);
+    }
+
+    .privacy-section {
+        margin-bottom: 32px;
+    }
+
+    .privacy-section h3 {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text-main);
+        margin: 0 0 8px 0;
+    }
+
+    .privacy-section p {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 0 0 20px 0;
+        line-height: 1.5;
+    }
+
+    .field-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        letter-spacing: 0.5px;
+    }
+
+    .custom-input { 
+        width: 100%; 
+        padding: 12px 14px; 
+        background: var(--dark-bg); 
+        border: 1px solid var(--border-color); 
+        border-radius: 8px; 
+        font-size: 14px; 
+        color: var(--text-main); 
+        outline: none; 
+        margin-bottom: 16px; 
+        box-sizing: border-box; 
+        transition: border-color 0.2s; 
+    }
+    .custom-input:focus { border-color: var(--accent-blue); }
+    .custom-input:disabled { opacity: 0.6; cursor: not-allowed; background: transparent; }
+    
+    .btn-submit { 
+        background: var(--accent-blue); 
+        color: white; 
+        border: none; 
+        padding: 12px 24px; 
+        border-radius: 8px; 
+        font-size: 14px; 
+        font-weight: 500; 
+        cursor: pointer; 
+        transition: opacity 0.2s; 
+    }
+    .btn-submit:hover { opacity: 0.9; }
+    .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Premium Save Button (matches Appearance Save Options) */
+    .premium-save-btn {
+        width: 10em; height: 3.2em; border-radius: 30em; font-size: 14px; font-weight: 600;
+        font-family: inherit; border: 1px solid var(--border-color); background: var(--panel-bg);
+        color: var(--text-main); position: relative; overflow: hidden; z-index: 1; cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: color 0.4s ease, border-color 0.4s ease;
+    }
+    .premium-save-btn::before {
+        content: ''; width: 0; height: 3.2em; border-radius: 30em; position: absolute;
+        top: 0; left: 0; background-image: linear-gradient(to right, #369eff 0%, #5288c1 100%);
+        transition: .5s ease; display: block; z-index: -1;
+    }
+    .premium-save-btn:hover::before { width: 10em; }
+    .premium-save-btn:hover { border-color: #369effbb; color: #ffffff; }
+    .premium-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    
+    .alert-banner { 
+        padding: 12px; 
+        border-radius: 8px; 
+        font-size: 13px; 
+        margin-bottom: 18px; 
+        text-align: left; 
+        font-weight: 500; 
+        word-break: break-all;
+    }
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       🔒 INTEGRATED & THEMED INDIVIDUAL OTP LAYOUT STYLE
+       ===================================================================== */
+    .otp-form-card {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        background: var(--panel-bg);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        padding: 24px;
+        max-width: 360px;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 10px;
+    }
+
+    .otp-content-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        align-items: center;
+    }
+
+    .otp-inputs-row {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .otp-digit-box {
+        color: var(--text-main);
+        height: 2.2em;
+        width: 2.2em;
+        text-align: center;
+        background: var(--dark-bg);
+        outline: none;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        transition: all 0.3s ease;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .otp-digit-box:focus {
+        outline: none;
+        border-color: var(--accent-blue);
+        box-shadow: 0 0 0 2px rgba(82, 136, 193, 0.2);
+    }
+
+    /* Actions Layout Alignment */
+    .otp-actions-container {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        margin-top: 6px;
+    }
+
+    .btn-otp-cancel {
+        flex: 1;
+        background: var(--dark-bg);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .btn-otp-cancel:hover {
+        background: var(--hover-bg);
+        color: var(--text-main);
+    }
+
+    .btn-otp-confirm {
+        flex: 1.5;
+        background: var(--accent-blue);
+        color: #ffffff;
+        border: none;
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .btn-otp-confirm:hover {
+        opacity: 0.9;
+    }
+    .btn-otp-confirm:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="privacy-settings-container">
+    <div class="privacy-title">Two-Factor Privacy</div>
+
+    <div class="privacy-section">
+        <h3>Secure Verification Email</h3>
+        <p>Configure a secondary validation email address to enforce structural integrity during high-security operations.</p>
+        
+        <div id="alert-box" class="alert-banner hidden"></div>
+
+        <div id="step-request-container">
+            <label class="field-label">Enter New Backup Email Address</label>
+            <input type="email" id="email-field" class="custom-input" placeholder="name@domain.com" autocomplete="off">
+            
+            <button id="btn-send" class="premium-save-btn">Send Verification Code</button>
+        </div>
+
+        <div id="step-verify-container" class="hidden">
+            <div class="otp-form-card">
+                <div class="otp-content-wrapper">
+                    <label class="field-label" style="margin-bottom: 4px;">Enter Verification OTP</label>
+                    
+                    <div class="otp-inputs-row">
+                        <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                        <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                        <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                        <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                        <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                        <input type="text" class="otp-digit-box" maxlength="1" placeholder="•" pattern="[0-9]*" inputmode="numeric">
+                    </div>
+
+                    <div class="otp-actions-container">
+                        <button id="btn-cancel" class="btn-otp-cancel">Cancel</button>
+                        <button id="btn-confirm" class="btn-otp-confirm">Verify and Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getCookie(name) {
+        let value = null;
+        if (document.cookie && document.cookie !== '') {
+            const splitCookies = document.cookie.split(';');
+            for (let i = 0; i < splitCookies.length; i++) {
+                const item = splitCookies[i].trim();
+                if (item.substring(0, name.length + 1) === (name + '=')) {
+                    value = decodeURIComponent(item.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return value;
+    }
+
+    const alertBox = document.getElementById('alert-box');
+    const btnSend = document.getElementById('btn-send');
+    const btnConfirm = document.getElementById('btn-confirm');
+    const stepReq = document.getElementById('step-request-container');
+    const stepVer = document.getElementById('step-verify-container');
+    const otpBoxes = document.querySelectorAll('.otp-digit-box');
+
+    // Wire up sequential input navigation auto-focus listeners
+    otpBoxes.forEach((box, index) => {
+        box.addEventListener('input', (e) => {
+            if (e.target.value.length >= 1) {
+                if (index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
+            }
+        });
+
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !e.target.value) {
+                if (index > 0) {
+                    otpBoxes[index - 1].focus();
+                }
+            }
+        });
+    });
+
+    function getCombinedOtpValue() {
+        let compiledStr = '';
+        otpBoxes.forEach(box => {
+            compiledStr += box.value.trim();
+        });
+        return compiledStr;
+    }
+
+    function clearOtpBoxes() {
+        otpBoxes.forEach(box => box.value = '');
+    }
+
+    function showAlert(text, type) {
+        if (!alertBox) return;
+        alertBox.textContent = text;
+        alertBox.classList.remove('hidden');
+        if (type === 'success') {
+            alertBox.style.background = 'rgba(82, 136, 193, 0.15)';
+            alertBox.style.color = 'var(--accent-blue)';
+            alertBox.style.border = '1px solid rgba(82, 136, 193, 0.3)';
+        } else {
+            alertBox.style.background = 'rgba(236, 91, 91, 0.15)';
+            alertBox.style.color = 'var(--danger-red)';
+            alertBox.style.border = '1px solid rgba(236, 91, 91, 0.3)';
+        }
+    }
+
+    async function loadCurrentEmail() {
+        const authToken = localStorage.getItem('access_token');
+        const headers = { 'Content-Type': 'application/json' };
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+        try {
+            const response = await fetch('/api/auth/2fa/get-email/', {
+                method: 'GET',
+                headers: headers
+            });
+            if (response.ok) {
+                const data = await response.json();
+                const emailField = document.getElementById('email-field');
+                if (data.two_factor_email && emailField) {
+                    emailField.value = data.two_factor_email;
+                }
+            }
+        } catch (e) {
+            console.error("[DEBUG] loadCurrentEmail error:", e);
+        }
+    }
+
+    if (btnSend) {
+        btnSend.addEventListener('click', async () => {
+            const mailEl = document.getElementById('email-field');
+            if (!mailEl) return showAlert("Missing element: #email-field", "error");
+            
+            const mail = mailEl.value.trim();
+            if(!mail) return showAlert("Please key in a valid target email address.", "error");
+
+            btnSend.disabled = true;
+            btnSend.textContent = "Requesting...";
+            if (alertBox) alertBox.classList.add('hidden'); 
+
+            const authToken = localStorage.getItem('access_token');
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            };
+            if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+            try {
+                const response = await fetch('/api/auth/2fa/request-email-change/', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ new_email: mail })
+                });
+                
+                const body = await response.json();
+
+                if (response.ok) {
+                    showAlert(body.message || "Verification code sent!", "success");
+                    if (stepReq) stepReq.classList.add('hidden');
+                    if (stepVer) stepVer.classList.remove('hidden');
+                    clearOtpBoxes();
+                    if(otpBoxes[0]) otpBoxes[0].focus();
+                } else {
+                    showAlert(body.error || "Failed to initialize code generation.", "error");
+                    btnSend.disabled = false;
+                    btnSend.textContent = "Send Verification Code";
+                }
+            } catch(e) {
+                console.error("[CRITICAL DEBUG] Request exception:", e);
+                showAlert(`Error processing layout options. Check logs.`, "error");
+                btnSend.disabled = false;
+                btnSend.textContent = "Send Verification Code";
+            }
+        });
+    }
+
+    if (btnConfirm) {
+        btnConfirm.addEventListener('click', async () => {
+            const otp = getCombinedOtpValue();
+            if(otp.length < 6) return showAlert("Please input your 6 digit verification code numbers.", "error");
+
+            btnConfirm.disabled = true;
+            btnConfirm.textContent = "Saving...";
+            if (alertBox) alertBox.classList.add('hidden');
+
+            const authToken = localStorage.getItem('access_token');
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            };
+            if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+
+            try {
+                const response = await fetch('/api/auth/2fa/verify-email-change/', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ otp: otp })
+                });
+                const body = await response.json();
+
+                if (response.ok) {
+                    showAlert(body.message || "Email verified successfully!", "success");
+                    setTimeout(() => {
+                        window.location.href = '/chat/settings/';
+                    }, 1500);
+                } else {
+                    showAlert(body.error || "Invalid OTP code signature.", "error");
+                    btnConfirm.disabled = false;
+                    btnConfirm.textContent = "Verify and Save";
+                }
+            } catch(e) {
+                console.error("[CRITICAL DEBUG] Verification exception:", e);
+                showAlert(`Verification Loss Exception: ${e.message}`, "error");
+                btnConfirm.disabled = false;
+                btnConfirm.textContent = "Verify and Save";
+            }
+        });
+    }
+
+    const btnCancel = document.getElementById('btn-cancel');
+    if (btnCancel) {
+        btnCancel.addEventListener('click', () => {
+            if (stepReq) stepReq.classList.remove('hidden');
+            if (stepVer) stepVer.classList.add('hidden');
+            if (alertBox) alertBox.classList.add('hidden');
+            if (btnSend) {
+                btnSend.disabled = false;
+                btnSend.textContent = "Send Verification Code";
+            }
+            clearOtpBoxes();
+        });
+    }
+
+    loadCurrentEmail();
+</script>
+{% endblock %}
