@@ -19,7 +19,7 @@ class TokenFamilyRotationEngine:
 
     def _generate_fingerprint(self, request):
         """
-        Generates a highly stable hardware environment fingerprint based on unmutated 
+        Generates a highly stable hardware environment fingerprint based on unmutated
         browser metrics to prevent hijacking/replay token attacks over Kong proxy hops.
         """
         user_agent = request.META.get('HTTP_USER_AGENT', '')
@@ -35,7 +35,7 @@ class TokenFamilyRotationEngine:
 
     def _verify_and_unpack_string(self, token_string):
         """
-        Verifies the digital signature appended to the token and safely 
+        Verifies the digital signature appended to the token and safely
         unpacks the underlying JSON dictionary payload data structures.
         """
         if not token_string:

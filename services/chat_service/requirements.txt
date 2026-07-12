@@ -6,3 +6,4 @@ cassandra-driver==3.29.1
 python-dotenv==1.0.1
 requests
 django-redis>=6.0.0
+psycopg2-binary>=2.9.0

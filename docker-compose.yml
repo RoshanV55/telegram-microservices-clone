@@ -1,5 +1,9 @@
 networks:
-  telegram_network:
+  auth_network:
+    driver: bridge
+  chat_network:
+    driver: bridge
+  gateway_network:
     driver: bridge
 
 services:
@@ -18,7 +22,7 @@ services:
     ports:
       - "5432:5432"
     networks:
-      - telegram_network
+      - auth_network
     volumes:
       - postgres_auth_primary_data:/var/lib/postgresql/data
       - ./infrastructure/postgres/init-replication.sql:/docker-entrypoint-initdb.d/init-replication.sql
@@ -33,7 +37,7 @@ services:
       POSTGRES_DB: ${AUTH_DB_NAME}
       PGPASSWORD: ${AUTH_DB_PASSWORD}
     networks:
-      - telegram_network
+      - auth_network
     depends_on:
       - telegram_auth_db
     entrypoint: >
@@ -65,7 +69,7 @@ services:
     ports:
       - "5433:5432"
     networks:
-      - telegram_network
+      - auth_network
     depends_on:
       - telegram_auth_db
     entrypoint: >
@@ -93,7 +97,9 @@ services:
     ports:
       - "6380:6379"
     networks:
-      - telegram_network
+      - auth_network
+      - chat_network
+      - gateway_network
 
   # =========================================================================
   # 🚀 SERVICE 3: REAL-TIME MESSAGING DISTRIBUTED NOSQL LAYER (AP-FOCUSED)
@@ -103,23 +109,25 @@ services:
     image: scylladb/scylla:5.4
     container_name: telegram_scylla_node_1
     restart: on-failure
-    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --aio=0
+    # 🌟 UPDATED: Bypasses native async storage locks via epoll system bindings
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --aio=0 --reactor-backend epoll
     ports:
       - "9042:9042"
     volumes:
       - scylla_data_node_1:/var/lib/scylla
     networks:
-      - telegram_network
+      - chat_network
 
   scylla_node_2:
     image: scylladb/scylla:5.4
     container_name: telegram_scylla_node_2
     restart: on-failure
-    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --seeds telegram_scylla_node_1 --aio=0
+    # 🌟 UPDATED: Bypasses native async storage locks via epoll system bindings
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --seeds scylla_node_1 --aio=0 --reactor-backend epoll
     volumes:
       - scylla_data_node_2:/var/lib/scylla
     networks:
-      - telegram_network
+      - chat_network
     depends_on:
       - scylla_node_1
 
@@ -127,75 +135,101 @@ services:
     image: scylladb/scylla:5.4
     container_name: telegram_scylla_node_3
     restart: on-failure
-    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --seeds telegram_scylla_node_1 --aio=0
+    # 🌟 UPDATED: Bypasses native async storage locks via epoll system bindings
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1 --seeds scylla_node_1 --aio=0 --reactor-backend epoll
     volumes:
       - scylla_data_node_3:/var/lib/scylla
     networks:
-      - telegram_network
+      - chat_network
     depends_on:
       - scylla_node_1
 
-  # Automated Migration Hook for Scylla Topology Schema
   telegram_scylla_migrator:
     image: python:3.11-slim
     container_name: telegram_scylla_migrator
     volumes:
       - ./infrastructure/scylla/init.cql:/init.cql
     networks:
-      - telegram_network
+      - chat_network
     depends_on:
       - scylla_node_1
-    entrypoint: |
-      bash -c '
-      pip install --no-cache-dir scylla-driver
-      
-      echo "🚀 Writing native Python migration runner script..."
-      cat << "EOF" > /tmp/migrate.py
-      import time
-      from cassandra.cluster import Cluster
-      
-      print("Waiting for Scylla network routing layer to open...")
-      while True:
-          try:
-              cluster = Cluster(["scylla_node_1"], port=9042)
-              session = cluster.connect()
-              print("Connection established. Waiting 15 seconds for internal node coordination...")
-              time.sleep(15)
-              break
-          except Exception:
-              time.sleep(2)
-      
-      print("Reading /init.cql schema profiles...")
-      with open("/init.cql", "r") as f:
-          statements = [s.strip() for s in f.read().split(";") if s.strip() and not s.strip().startswith("--")]
-      
-      print(f"Executing {len(statements)} migration blocks...")
-      for statement in statements:
-          try:
-              session.execute(statement, timeout=60.0)
-              print("✔ Statement executed successfully.")
-          except Exception as e:
-              print(f"❌ Error executing statement: {e}")
-              raise e
-              
-      cluster.shutdown()
-      print("✅ All database schema migrations successfully applied!")
-      EOF
-      
-      echo "🚀 Starting migration runner execution layer..."
-      python3 /tmp/migrate.py
-      
-      touch /tmp/migration_done
-      exec tail -f /dev/null
-      '
+    entrypoint:
+      - "bash"
+      - "-c"
+      - |
+        pip install --no-cache-dir scylla-driver
+        
+        echo "🚀 Writing native Python migration runner script..."
+        cat << "EOF" > /tmp/migrate.py
+        import time
+        from cassandra.cluster import Cluster, ExecutionProfile, EXEC_PROFILE_DEFAULT
+        from cassandra.policies import RoundRobinPolicy
+        from cassandra import OperationTimedOut
+        
+        print("Waiting for Scylla network routing layer to open...")
+        while True:
+            try:
+                profile = ExecutionProfile(
+                    load_balancing_policy=RoundRobinPolicy(),
+                    request_timeout=120.0
+                )
+                cluster = Cluster(["scylla_node_1"], port=9042, execution_profiles={EXEC_PROFILE_DEFAULT: profile})
+                session = cluster.connect()
+                print("Connection established. Waiting 45 seconds for cluster topology stabilization...")
+                time.sleep(45)
+                break
+            except Exception:
+                time.sleep(5)
+        
+        print("Reading /init.cql schema profiles...")
+        with open("/init.cql", "r") as f:
+            raw_content = f.read()
+            lines = [line.split("--")[0].strip() for line in raw_content.splitlines()]
+            cleaned_script = " ".join(lines)
+            statements = [s.strip() for s in cleaned_script.split(";") if s.strip()]
+        
+        print(f"Executing {len(statements)} migration blocks...")
+        for statement in statements:
+            if statement.upper().startswith("USE "):
+                continue
+                
+            max_retries = 6
+            for attempt in range(max_retries):
+                try:
+                    print(f"Running (Attempt {attempt+1}/{max_retries}): {statement[:60]}...")
+                    execution_profile = session.execute(statement, timeout=120.0)
+                    
+                    if "CREATE KEYSPACE" in statement.upper():
+                        print("Waiting for cluster schema agreement across nodes...")
+                        time.sleep(15)
+                        session.set_keyspace("telegram_chat_keyspace")
+                    break
+                except OperationTimedOut as toe:
+                    if attempt == max_retries - 1:
+                        print(f"❌ Hard Timeout reached after {max_retries} attempts.")
+                        raise toe
+                    print("⚠️ Cluster schema agreement sync delayed or node busy. Backing off 20 seconds...")
+                    time.sleep(20)
+                except Exception as e:
+                    print(f"❌ Error executing statement: {e}")
+                    raise e
+                    
+        cluster.shutdown()
+        print("✅ All database schema migrations successfully applied!")
+        EOF
+        
+        echo "🚀 Starting migration runner execution layer..."
+        python3 /tmp/migrate.py
+        
+        touch /tmp/migration_done
+        exec tail -f /dev/null
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/migration_done"]
       interval: 5s
       timeout: 2s
-      retries: 25        # 🚀 INCREASED: Extended from 15 to 25 loops
-      start_period: 60s  # 🚀 ADDED: Gives pip and scylla cluster coordination a 60s head-start before checking health status
+      retries: 25
+      start_period: 60s
 
-  # Real-Time WebSocket Application Node 1
   telegram_chat_1_server:
     build:
       context: ./services/chat_service
@@ -209,15 +243,17 @@ services:
       - .env
     volumes:
       - ./services/chat_service:/app
+      - ./shared_media_uploads:/app/media
     networks:
-      - telegram_network
+      - chat_network
+      - gateway_network
+      - auth_network
     depends_on:
       telegram_session_cache:
         condition: service_started
       telegram_scylla_migrator:
         condition: service_healthy
 
-  # Real-Time WebSocket Application Node 2
   telegram_chat_2_server:
     build:
       context: ./services/chat_service
@@ -231,8 +267,11 @@ services:
       - .env
     volumes:
       - ./services/chat_service:/app
+      - ./shared_media_uploads:/app/media
     networks:
-      - telegram_network
+      - chat_network
+      - gateway_network
+      - auth_network
     depends_on:
       telegram_session_cache:
         condition: service_started
@@ -248,7 +287,9 @@ services:
       context: ./services/auth_service
       dockerfile: Dockerfile
     container_name: telegram_clone_1_app_server
-    command: python manage.py runserver 0.0.0.0:8000
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
     ports:
       - "8001:8000"
     env_file:
@@ -259,7 +300,8 @@ services:
       - ./shared_media_uploads:/app/media
       - ./services/chat_service/chat/templates/chat:/frontend/templates/chat
     networks:
-      - telegram_network
+      - auth_network
+      - gateway_network
     depends_on:
       - telegram_auth_db
       - telegram_session_cache
@@ -269,7 +311,9 @@ services:
       context: ./services/auth_service
       dockerfile: Dockerfile
     container_name: telegram_clone_2_app_server
-    command: python manage.py runserver 0.0.0.0:8000
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
     ports:
       - "8002:8000"
     env_file:
@@ -280,7 +324,8 @@ services:
       - ./shared_media_uploads:/app/media
       - ./services/chat_service/chat/templates/chat:/frontend/templates/chat
     networks:
-      - telegram_network
+      - auth_network
+      - gateway_network
     depends_on:
       - telegram_auth_db
       - telegram_session_cache
@@ -299,7 +344,7 @@ services:
       - "8000:8000"
       - "8081:8001"
     networks:
-      - telegram_network
+      - gateway_network
     depends_on:
       - telegram_clone_1_app_server
       - telegram_clone_2_app_server
@@ -314,7 +359,7 @@ services:
     ports:
       - "1337:1337"
     networks:
-      - telegram_network
+      - gateway_network
     depends_on:
       - telegram_kong_gateway
 

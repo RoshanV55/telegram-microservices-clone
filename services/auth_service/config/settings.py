@@ -11,14 +11,18 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 """
 import os
 from pathlib import Path
-from dotenv import load_dotenv #type: ignore 
+from dotenv import load_dotenv #type: ignore
 import mimetypes
 
-# 1. Define BASE_DIR first so Python knows where it is
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+# 1. Define BASE_DIR correctly to map right to your project root workspace (/app)
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+# 2. Correctly locate and load the environment variables from the shared file
+load_dotenv(dotenv_path=BASE_DIR / '.env')
+
+# Media Storage Configuration Pipeline
 MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 mimetypes.add_type("video/mp4", ".mp4", True)
 
@@ -31,10 +35,7 @@ STATICFILES_DIRS = [
     '/frontend/static',
 ]
 
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-
-# 2. Now use BASE_DIR to locate and load the .env file
-load_dotenv(dotenv_path=BASE_DIR.parent.parent / '.env')
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
@@ -76,7 +77,7 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         # 🚀 Fixed: Pointing directly to the mounted container root template directory
-        'DIRS': [ 
+        'DIRS': [
             '/frontend/templates'
         ],
         'APP_DIRS': True,

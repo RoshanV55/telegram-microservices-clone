@@ -27,10 +27,17 @@ MIDDLEWARE = []
 ROOT_URLCONF = 'config.urls'
 ASGI_APPLICATION = 'config.asgi.application'
 
-# 🗄️ No standard relational engine needed here! 
-# We interface directly with our ScyllaDB cluster node inside the WebSocket consumers.
-DATABASES = {}
 
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.environ.get('AUTH_DB_NAME'),
+        'USER': os.environ.get('AUTH_DB_USER'),
+        'PASSWORD': os.environ.get('AUTH_DB_PASSWORD'),
+        'HOST': 'telegram_auth_db_read_only',  # Bridges to the read-replica container safely
+        'PORT': '5432',
+    }
+}
 # ⚡ CHANNELS ENGINE LAYER: Broadcaster engine using Redis DB index 2
 CHANNEL_LAYERS = {
     "default": {
@@ -38,16 +45,12 @@ CHANNEL_LAYERS = {
         "CONFIG": {
             "hosts": [
                 {
-                    "address": "redis://telegram_session_cache:6379/2",
-                    # 🔧 Tailor socket options to prevent drop-outs under concurrent load
-                    "socket_timeout": 5,
-                    "socket_connect_timeout": 5,
-                    "retry_on_timeout": True,
+                    "address": "redis://telegram_session_cache:6379/0",
+                    # 🛡️ FIX: Use socket_timeout instead of timeout
+                    "socket_timeout": 30,
                 }
             ],
-            # 🎯 Optimizes connection recycling loops without crashing pool generation
-            "capacity": 1500,
-            "expiry": 60,
+            "capacity": 2000,
         },
     },
 }
@@ -57,7 +60,7 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         # DIRS stays empty because APP_DIRS handling is set to True!
-        'DIRS': [], 
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -102,3 +105,12 @@ CACHES = {
 
 SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 SESSION_CACHE_ALIAS = "sessions"
+
+
+STATIC_URL = 'static/'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# 🚀 ADD THESE LINES BELOW TO MAP USER MEDIA UPLOADS
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+

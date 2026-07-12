@@ -26,7 +26,7 @@
         height: 100vh;
         overflow: hidden;
         font-family: 'SF Pro Display', 'Inter', -apple-system, sans-serif;
-        background-color: #cbd5e1; 
+        background-color: #cbd5e1;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -82,7 +82,7 @@
         background-color: rgba(255, 255, 255, 0.1);
     }
     
-    /* 🚀 Active Logged In Identity Widget (Dock Footer) */
+    /* Active Logged In Identity Widget (Dock Footer) */
     .dock-profile-footer {
         margin-top: auto;
         display: flex;
@@ -145,6 +145,236 @@
         font-size: 13px;
     }
 
+    /* Channel Creation Trigger Row Option Styles */
+    .create-channel-option-row {
+        display: flex;
+        align-items: center;
+        padding: 10px 16px;
+        background-color: var(--mac-sidebar-bg);
+        border-bottom: 1px solid var(--mac-border);
+        cursor: pointer;
+        transition: background-color 0.15s ease-in-out;
+    }
+    .create-channel-option-row:hover {
+        background-color: rgba(0, 122, 255, 0.08);
+    }
+    .channel-option-icon {
+        color: var(--mac-active-blue);
+        margin-right: 10px;
+        font-size: 13px;
+    }
+    .channel-option-text {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--mac-active-blue);
+    }
+
+    /* Channel Creation Popup Overlay Modal Layout Styles */
+    .channel-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(0, 0, 0, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+    .channel-modal-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .channel-modal-card {
+        background-color: #ffffff;
+        width: 100%;
+        max-width: 400px;
+        border-radius: 12px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+        transform: scale(0.95);
+        transition: transform 0.2s ease;
+    }
+    .channel-modal-overlay.active .channel-modal-card {
+        transform: scale(1);
+    }
+    .channel-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--mac-border);
+    }
+    .channel-modal-header h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--mac-text-title);
+    }
+    .channel-modal-close {
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: var(--mac-text-muted);
+        cursor: pointer;
+        line-height: 1;
+    }
+    .channel-modal-body {
+        padding: 18px;
+    }
+    .channel-modal-subtitle {
+        margin: 0 0 16px 0;
+        font-size: 12.5px;
+        color: var(--mac-text-muted);
+        line-height: 1.4;
+    }
+
+    /* Avatar Upload Structural Display Styles */
+    .avatar-uploader-container {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 18px;
+    }
+    .avatar-preview-wrapper {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background-color: #f1f3f5;
+        border: 2px dashed #cbd5e1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: border-color 0.2s, background-color 0.2s;
+    }
+    .avatar-preview-wrapper:hover {
+        border-color: var(--mac-active-blue);
+        background-color: #eef6ff;
+    }
+    .avatar-preview-wrapper i {
+        font-size: 20px;
+        color: var(--mac-text-muted);
+        margin-bottom: 3px;
+    }
+    .avatar-preview-wrapper span {
+        font-size: 10px;
+        color: var(--mac-text-muted);
+        font-weight: 500;
+    }
+    .avatar-preview-wrapper img {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        top: 0;
+        left: 0;
+    }
+
+    .modal-form-group {
+        margin-bottom: 14px;
+    }
+    .modal-form-group label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--mac-text-body);
+        margin-bottom: 5px;
+    }
+    .modal-form-group input, .modal-form-group textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid var(--mac-border);
+        border-radius: 6px;
+        font-size: 13px;
+        background-color: #f9f9fa;
+        outline: none;
+        font-family: inherit;
+        transition: border-color 0.2s, background-color 0.2s;
+    }
+    .modal-form-group input:focus, .modal-form-group textarea:focus {
+        border-color: var(--mac-active-blue);
+        background-color: #ffffff;
+    }
+    .channel-modal-error-banner {
+        background-color: #ffeef0;
+        color: #d9383a;
+        font-size: 12px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        margin-top: 8px;
+        font-weight: 500;
+    }
+    .channel-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 10px 18px;
+        background-color: #fbfbfc;
+        border-top: 1px solid var(--mac-border);
+        gap: 10px;
+    }
+    .btn-modal-cancel {
+        background: none;
+        border: none;
+        padding: 6px 12px;
+        font-size: 13px;
+        color: var(--mac-text-body);
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .btn-modal-submit {
+        background-color: var(--mac-active-blue);
+        color: #ffffff;
+        border: none;
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-modal-submit:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* Success URL Copy Link Drawer Screen View Panels */
+    .link-copy-input-group {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+    }
+    .link-copy-input-group input {
+        flex-grow: 1;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        border: 1px solid var(--mac-border);
+        border-radius: 6px;
+        background-color: #f1f3f5;
+        outline: none;
+        color: var(--mac-text-body);
+    }
+    .btn-copy-action {
+        background-color: var(--mac-active-blue);
+        color: white;
+        border: none;
+        padding: 0 14px;
+        border-radius: 6px;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
     .conversations-scroll-box {
         flex-grow: 1;
         overflow-y: auto;
@@ -183,6 +413,10 @@
         font-weight: 600;
         font-size: 15px;
         box-shadow: 0 2px 8px rgba(0,122,255,0.25);
+        transition: transform 0.15s ease;
+    }
+    .avatar-circle:hover {
+        transform: scale(1.06);
     }
 
     .card-core-info { flex-grow: 1; min-width: 0; }
@@ -196,6 +430,8 @@
         flex-direction: column;
         background-color: var(--mac-window-bg);
         border-right: 1px solid var(--mac-border);
+        height: 100%;
+        min-height: 0;
     }
 
     .canvas-header {
@@ -289,6 +525,13 @@
         font-size: 28px;
         font-weight: 600;
         box-shadow: 0 4px 12px rgba(255,45,85,0.2);
+        cursor: pointer;
+        transition: transform 0.15s ease;
+        overflow: hidden;
+    }
+    .drawer-big-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .drawer-big-avatar:hover {
+        transform: scale(1.05);
     }
     .drawer-profile-hero h4 { margin: 0 0 4px 0; font-size: 16px; font-weight: 600; color: var(--mac-text-title); }
     .drawer-profile-hero span { font-size: 13px; color: var(--mac-text-muted); }
@@ -336,28 +579,58 @@
     <aside class="roster-panel">
         <div class="roster-search-header">
             <h2>Chats</h2>
-            <div class="search-bar-wrapper">
+            <div class="search-bar-wrapper" style="position: relative;">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" placeholder="Search">
+                <input type="text" id="globalChatSearch" placeholder="Search" autocomplete="off">
+                
+                <div id="searchDropdownTray" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--mac-window-bg); border: 1px solid var(--mac-border); border-radius: 8px; z-index: 999; max-height: 280px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.1); margin-top: 5px;">
+                    <div id="searchDropdownResults"></div>
+                    <div id="searchDropdownFooter" style="padding: 8px; text-align: center; border-top: 1px solid var(--mac-border); font-size: 12px; background: var(--mac-sidebar-bg); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;">
+                        <a href="#" id="viewFullSearchBtn" style="color: var(--mac-active-blue); text-decoration: none; font-weight: 500;">Press Enter for full search page →</a>
+                    </div>
+                </div>
             </div>
         </div>
+        
+        <div class="create-channel-option-row" id="triggerOpenChannelModal">
+            <i class="fa-solid fa-bullhorn channel-option-icon"></i>
+            <span class="channel-option-text">Create Public Channel</span>
+        </div>
         <div class="conversations-scroll-box">
-            <div class="conversation-card active">
-                <div class="avatar-circle">CC</div>
-                <div class="card-core-info">
-                    <h4>Core Channel</h4>
-                    <p>UI design updates finalized</p>
+            {% for channel in user_channels %}
+                <div class="conversation-card {% if channel.channel_id == active_channel_id %}active{% endif %}" data-id="{{ channel.channel_id }}" data-avatar-url="{{ channel.avatar_url|default:'' }}" data-name="{{ channel.name }}" data-description="{{ channel.description|default:'No description provided' }}">
+                    
+                    <a href="{% url 'channel_profile' channel.channel_id %}" class="avatar-routing-link" style="z-index: 5;">
+                        <div class="avatar-circle">
+                            {% if channel.avatar_url %}
+                                <img src="{{ channel.avatar_url }}" alt="" style="width: 100%; height: 100%; border-radius: 50%;">
+                            {% else %}
+                                {{ channel.name|slice:":2"|upper }}
+                            {% endif %}
+                        </div>
+                    </a>
+
+                    <div class="card-core-info">
+                        <h4>{{ channel.name }}</h4>
+                        <p>{{ channel.description|default:"No description provided" }}</p>
+                    </div>
+                    <div class="msg-meta-time">
+                        {{ channel.created_at|date:"P" }}
+                    </div>
                 </div>
-                <div class="msg-meta-time">11:42 AM</div>
-            </div>
+            {% empty %}
+                <p style="padding: 16px; font-size: 13px; color: var(--mac-text-muted); text-align: center;">
+                    No channels found. Create one above!
+                </p>
+            {% endfor %}
         </div>
     </aside>
 
     <main class="central-canvas-panel">
         <header class="canvas-header">
             <div class="canvas-header-details">
-                <h3>Core Channel</h3>
-                <span>Online</span>
+                <h3 id="activeChatTitleName">Core Channel</h3>
+                <span id="canvasOnlineCounter">0 online</span>
             </div>
             <div class="canvas-header-actions">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -365,42 +638,120 @@
             </div>
         </header>
 
-        <div class="canvas-chat-timeline">
-            <div class="mac-bubble-row incoming">
-                <div class="mac-bubble">Hey there! Take a look at this structural canvas transformation.</div>
+        <div class="canvas-chat-timeline" id="canvasChatTimeline">
+            {% for msg in past_messages %}
+            <div class="mac-bubble-row {% if msg.sender_id|lower == current_user.id|lower %}outgoing{% else %}incoming{% endif %}">
+                <div class="mac-bubble">
+                    <span style="font-size: 11px; font-weight: 600; opacity: 0.7; display: block; margin-bottom: 2px;">
+                        {% if msg.sender_id|lower == current_user.id|lower %}You{% else %}{{ msg.sender_name }}{% endif %}
+                    </span>
+                    
+                    {% if msg.msg_type == 'image' or msg.msg_type == 'gif' %}
+                        <img src="{{ msg.media_url }}" style="max-width: 100%; max-height: 240px; border-radius: 8px; display: block; margin-top: 4px;" />
+                    {% elif msg.msg_type == 'voice' %}
+                        <audio controls src="{{ msg.media_url }}" style="margin-top: 4px; max-width: 100%;"></audio>
+                    {% else %}
+                        <div style="word-break: break-word;">{{ msg.content }}</div>
+                    {% endif %}
+                </div>
             </div>
-            <div class="mac-bubble-row outgoing">
-                <div class="mac-bubble">Wow, this matches the desktop interface guidelines exactly. Clean typography!</div>
-            </div>
+            {% endfor %}
+        </div>
+
+        <div id="typingIndicatorBox" style="padding: 4px 24px; font-size: 12px; color: var(--mac-text-muted); font-style: italic; display: none;">
+            <span id="typingText"></span>
         </div>
 
         <div class="canvas-input-tray">
-            <i class="fa-regular fa-face-smile tray-action-btn"></i>
+            <input type="file" id="mediaAttachmentInput" style="display: none;" accept="image/*,video/*,audio/*,.gif">
+            <i class="fa-solid fa-paperclip tray-action-btn" id="btnTriggerMediaUpload" title="Send Image, GIF or Files"></i>
+            <i class="fa-solid fa-microphone tray-action-btn" id="btnTriggerVoiceRecord" title="Record Voice Note"></i>
+            
             <div class="tray-input-wrapper">
-                <input type="text" placeholder="Type a message..." disabled>
+                <input type="text" id="chatInputField" placeholder="Type a message...">
             </div>
-            <button class="tray-action-btn" disabled><i class="fa-solid fa-paper-plane"></i></button>
+            <button class="tray-action-btn" id="btnSendChatMessage"><i class="fa-solid fa-paper-plane"></i></button>
         </div>
     </main>
 
     <section class="meta-drawer-panel">
         <div class="drawer-profile-hero">
-            <div class="drawer-big-avatar">CC</div>
-            <h4>Core Channel</h4>
+            <a id="drawerAvatarRoutingAnchor" href="#" style="text-decoration: none; color: inherit;">
+                <div class="drawer-big-avatar" id="drawerActiveAvatarDisplay">CC</div>
+            </a>
+            <h4 id="drawerActiveTitleName">Core Channel</h4>
             <span>Public Channel</span>
         </div>
         <div class="drawer-info-grid">
             <div class="info-grid-row">
                 <i class="fa-solid fa-circle-info"></i>
-                <span class="label-detail">Official DevOps and System Updates channel.</span>
+                <span class="label-detail" id="drawerActiveDescriptionText">Official DevOps and System Updates channel.</span>
             </div>
             <div class="info-grid-row">
                 <i class="fa-solid fa-at"></i>
-                <span class="label-detail">@core_channel_hub</span>
+                <span class="label-detail">@channel_workspace_node</span>
             </div>
         </div>
     </section>
 
+</div>
+
+<div class="channel-modal-overlay" id="channelModalOverlay">
+    <div class="channel-modal-card">
+        <div class="channel-modal-header">
+            <h3 id="channelModalTitleHeader">New Public Channel</h3>
+            <button class="channel-modal-close" id="btnCloseChannelModal">&times;</button>
+        </div>
+        
+        <div class="channel-modal-body" id="channelModalFormContent">
+            <p class="channel-modal-subtitle">Channels are perfect for broadcasting messages to unlimited audiences.</p>
+            
+            <div class="avatar-uploader-container">
+                <input type="file" id="channelAvatarInput" accept="image/*" style="display: none;">
+                <div class="avatar-preview-wrapper" id="btnTriggerAvatarSelect">
+                    <div id="avatarPlaceholderElements">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>SET PHOTO</span>
+                    </div>
+                    <img id="channelAvatarPreviewImg" style="display: none;" alt="Preview">
+                </div>
+            </div>
+
+            <div class="modal-form-group">
+                <label for="newChannelName">Channel Name</label>
+                <input type="text" id="newChannelName" placeholder="e.g., DevOps Engineering Hub" autocomplete="off" maxlength="50">
+            </div>
+
+            <div class="modal-form-group">
+                <label for="newChannelDesc">Description (Optional)</label>
+                <textarea id="newChannelDesc" rows="3" placeholder="What is this channel about?" maxlength="300"></textarea>
+            </div>
+
+            <div id="channelModalError" class="channel-modal-error-banner" style="display: none;"></div>
+        </div>
+
+        <div class="channel-modal-body" id="channelModalSuccessContent" style="display: none;">
+            <p class="channel-modal-subtitle text-success fw-medium">
+                <i class="fa-solid fa-circle-check"></i> Channel successfully generated! Share this unique validation pathway with your target group members.
+            </p>
+            
+            <div class="modal-form-group">
+                <label>Invitation Access Path Link</label>
+                <div class="link-copy-input-group">
+                    <input type="text" id="successInviteLinkOutput" readonly>
+                    <button class="btn-copy-action" id="btnExecuteLinkCopy">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="channel-modal-footer" id="channelModalActionButtonsFooter">
+            <button class="btn-modal-cancel" id="btnCancelChannelModal">Cancel</button>
+            <button class="btn-modal-submit" id="btnSubmitChannelModal">
+                <span class="btn-text">Create Channel</span>
+                <i class="fa-solid fa-circle-notch fa-spin btn-spinner" style="display: none;"></i>
+            </button>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -426,5 +777,547 @@
             document.documentElement.style.setProperty('--mac-active-blue', themeColor);
         }
     })();
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const conversationCards = document.querySelectorAll(".conversation-card");
+        const avatarLinks = document.querySelectorAll(".avatar-routing-link");
+
+        const activeChatTitleName = document.getElementById("activeChatTitleName");
+        const drawerActiveTitleName = document.getElementById("drawerActiveTitleName");
+        const drawerActiveDescriptionText = document.getElementById("drawerActiveDescriptionText");
+        const drawerActiveAvatarDisplay = document.getElementById("drawerActiveAvatarDisplay");
+        const drawerAvatarRoutingAnchor = document.getElementById("drawerAvatarRoutingAnchor");
+        const timeline = document.getElementById("canvasChatTimeline");
+
+        // 🔍 GLOBAL SEARCH INTERFACE ELEMENTS
+        const searchInput = document.getElementById("globalChatSearch");
+        const dropdownTray = document.getElementById("searchDropdownTray");
+        const dropdownResults = document.getElementById("searchDropdownResults");
+
+        // WEBSOCKET PERSISTENCE CONFIGURATION LAYER
+        let currentSocket = null;
+        let typingTimeout = null;
+        let activelyConnectedChannelId = null;
+        
+        function getCookieValue(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) {
+                const token = parts.pop().split(';').shift();
+                try {
+                    const base64Url = token.split('.')[0]; // Safely grab payload component parts
+                    const paddingNeeded = 4 - (base64Url.length % 4);
+                    let paddedBase64 = base64Url;
+                    if (paddingNeeded < 4) paddedBase64 += "=".repeat(paddingNeeded);
+                    const base64 = paddedBase64.replace(/-/g, '+').replace(/_/g, '/');
+                    const parsed = JSON.parse(window.atob(base64));
+                    return parsed.user ? String(parsed.user.id) : null;
+                } catch(e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        // 🛡️ Identity hook combining explicit backend context strings and fallback parsers
+        let parsedId = "{{ request.user.id|default:user.id }}".toLowerCase().trim();
+        if (!parsedId || parsedId.includes('{')) {
+            parsedId = String(getCookieValue('access_token') || getCookieValue('access') || '').toLowerCase().trim();
+        }
+        const currentUserId = parsedId;
+
+        // Automatically scroll pre-rendered message timeline to the bottom on load
+        if (timeline) {
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        // 🔍 WIRING ASYNC ENGINE TO THE SEARCH DOM STRUCTURES
+        if (searchInput && dropdownTray && dropdownResults) {
+            let searchDebounceTimer;
+
+            searchInput.addEventListener("input", function () {
+                clearTimeout(searchDebounceTimer);
+                const query = searchInput.value.trim();
+
+                if (query.length < 2) {
+                    dropdownTray.style.display = "none";
+                    return;
+                }
+
+                searchDebounceTimer = setTimeout(async () => {
+                    try {
+                        const response = await fetch(`/chat/channels/search-async/?q=${encodeURIComponent(query)}`);
+                        if (!response.ok) throw new Error("Search execution exception.");
+                        
+                        const data = await response.json();
+                        dropdownResults.innerHTML = "";
+
+                        if (data.channels && data.channels.length > 0) {
+                            data.channels.forEach(ch => {
+                                const avatar = ch.avatar_url ? ch.avatar_url : 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+                                const item = document.createElement("div");
+                                
+                                item.style.padding = "10px 12px";
+                                item.style.display = "flex";
+                                item.style.alignItems = "center";
+                                item.style.cursor = "pointer";
+                                item.style.borderBottom = "1px solid rgba(255,255,255,0.05)";
+                                item.style.transition = "background 0.2s";
+                                
+                                item.addEventListener("mouseenter", () => item.style.backgroundColor = "#202b36");
+                                item.addEventListener("mouseleave", () => item.style.backgroundColor = "transparent");
+                                
+                                item.innerHTML = `
+                                    <img src="${avatar}" style="width: 36px; height: 36px; border-radius: 50%; margin-right: 12px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);">
+                                    <div style="flex: 1; overflow: hidden; text-align: left;">
+                                        <div style="font-size: 14px; font-weight: 500; color: #ffffff; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">${ch.name}</div>
+                                        <div style="font-size: 12px; color: #7f8c8d; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">${ch.description || 'No description provided'}</div>
+                                    </div>
+                                `;
+                                
+                                item.addEventListener("click", function() {
+                                    window.location.href = `/chat/chat/channel/${ch.channel_id}/profile/`;
+                                });
+                                
+                                dropdownResults.appendChild(item);
+                            });
+                            dropdownTray.style.display = "block";
+                        } else {
+                            dropdownResults.innerHTML = `<div style="padding: 16px; font-size: 13px; color: #7f8c8d; text-align: center;">No channels match your query</div>`;
+                            dropdownTray.style.display = "block";
+                        }
+                    } catch (err) {
+                        console.error("Async lookup breakdown:", err);
+                    }
+                }, 300);
+            });
+
+            document.addEventListener("click", function (e) {
+                if (!searchInput.contains(e.target) && !dropdownTray.contains(e.target)) {
+                    dropdownTray.style.display = "none";
+                }
+            });
+        }
+
+        // INITIALIZE WEBSOCKET CONNECTION
+        function initializeChannelWebSocket(channelId) {
+            if (activelyConnectedChannelId === channelId) return;
+            
+            // 🚀 ONLY wipe HTML template canvas context if explicitly switching workspace views
+            if (activelyConnectedChannelId !== null && timeline) {
+                timeline.innerHTML = "";
+            }
+            
+            activelyConnectedChannelId = channelId;
+
+            if (currentSocket) {
+                currentSocket.close();
+            }
+
+            const wsScheme = window.location.protocol === "https:" ? "wss://" : "ws://";
+            currentSocket = new WebSocket(`${wsScheme}${window.location.host}/ws/chat/channels/${channelId}/`);
+
+            currentSocket.onmessage = function (e) {
+                const data = JSON.parse(e.data);
+
+                if (data.type === 'broadcast_message') {
+                    renderMessageBubble(data);
+                } else if (data.type === 'presence_update') {
+                    const counterNode = document.getElementById("canvasOnlineCounter");
+                    if (counterNode) {
+                        counterNode.textContent = `${data.online_count} online`;
+                    }
+                } else if (data.type === 'broadcast_typing') {
+                    handleIncomingTypingIndicators(data);
+                }
+            };
+
+            currentSocket.onclose = function () {
+                console.warn("Real-time communication connection disconnected. Retrying context initialization.");
+            };
+        }
+
+        // RENDER MESSAGE BUBBLE IN TIMELINE
+        function renderMessageBubble(msg) {
+            if (!timeline) return;
+
+            const cleanSenderId = msg.sender_id ? String(msg.sender_id).trim().toLowerCase() : "";
+            const cleanCurrentUserId = currentUserId ? String(currentUserId).trim().toLowerCase() : "";
+
+            const isOutgoing = cleanSenderId === cleanCurrentUserId;
+            const bubbleRow = document.createElement("div");
+            bubbleRow.className = `mac-bubble-row ${isOutgoing ? 'outgoing' : 'incoming'}`;
+
+            let contentMarkup = "";
+            if (msg.msg_type === 'image' || msg.msg_type === 'gif') {
+                contentMarkup = `<img src="${msg.media_url}" style="max-width: 100%; max-height: 240px; border-radius: 8px; display: block; margin-top: 4px;" />`;
+            } else if (msg.msg_type === 'voice') {
+                contentMarkup = `<audio controls src="${msg.media_url}" style="margin-top: 4px; max-width: 100%"></audio>`;
+            } else {
+                contentMarkup = `<div style="word-break: break-word;">${msg.content}</div>`;
+            }
+
+            bubbleRow.innerHTML = `
+                <div class="mac-bubble">
+                    <span style="font-size: 11px; font-weight: 600; opacity: 0.7; display: block; margin-bottom: 2px;">
+                        ${isOutgoing ? 'You' : (msg.sender_name || 'User')}
+                    </span>
+                    ${contentMarkup}
+                </div>
+            `;
+
+            timeline.appendChild(bubbleRow);
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        // TYPING INDICATORS BUFFER STATE MANAGEMENT
+        let typingUsersRegistry = new Set();
+        function handleIncomingTypingIndicators(data) {
+            const cleanSenderId = data.sender_id ? String(data.sender_id).trim().toLowerCase() : "";
+            const cleanCurrentUserId = currentUserId ? String(currentUserId).trim().toLowerCase() : "";
+
+            if (cleanSenderId === cleanCurrentUserId) return;
+
+            if (data.is_typing) {
+                typingUsersRegistry.add(data.sender_name);
+            } else {
+                typingUsersRegistry.delete(data.sender_name);
+            }
+
+            const indicatorBox = document.getElementById("typingIndicatorBox");
+            const indicatorText = document.getElementById("typingText");
+
+            if (typingUsersRegistry.size > 0) {
+                if (indicatorBox) indicatorBox.style.display = "block";
+                if (indicatorText) {
+                    if (typingUsersRegistry.size === 1) {
+                        indicatorText.textContent = `${Array.from(typingUsersRegistry)[0]} is typing...`;
+                    } else {
+                        indicatorText.textContent = `${typingUsersRegistry.size} people typing...`;
+                    }
+                }
+            } else {
+                if (indicatorBox) indicatorBox.style.display = "none";
+            }
+        }
+
+        // EXECUTE OUTBOUND SEND DISPATCH
+        function dispatchOutboundMessage(content, type = 'text', url = '') {
+            if (!currentSocket || currentSocket.readyState !== WebSocket.OPEN) return;
+            currentSocket.send(JSON.stringify({
+                'type': 'chat_message',
+                'content': content,
+                'msg_type': type,
+                'media_url': url
+            }));
+        }
+
+        // Input Actions Wiring
+        const chatInput = document.getElementById("chatInputField");
+        const btnSend = document.getElementById("btnSendChatMessage");
+
+        if (chatInput) {
+            chatInput.addEventListener("keypress", function (e) {
+                if (e.key === "Enter") {
+                    const text = chatInput.value.trim();
+                    if (text) {
+                        dispatchOutboundMessage(text, 'text');
+                        chatInput.value = "";
+                    }
+                }
+            });
+
+            chatInput.addEventListener("input", function () {
+                if (!currentSocket) return;
+                if (!typingTimeout) {
+                    currentSocket.send(JSON.stringify({ 'type': 'typing_status', 'is_typing': true }));
+                }
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    currentSocket.send(JSON.stringify({ 'type': 'typing_status', 'is_typing': false }));
+                    typingTimeout = null;
+                }, 1500);
+            });
+        }
+
+        if (btnSend && chatInput) {
+            btnSend.addEventListener("click", function () {
+                const text = chatInput.value.trim();
+                if (text) {
+                    dispatchOutboundMessage(text, 'text');
+                    chatInput.value = "";
+                }
+            });
+        }
+
+        // RICH MEDIA HANDLERS VIA SEPARATE API LAYER
+        const mediaInput = document.getElementById("mediaAttachmentInput");
+        const triggerMedia = document.getElementById("btnTriggerMediaUpload");
+
+        if (triggerMedia && mediaInput) {
+            triggerMedia.addEventListener("click", () => mediaInput.click());
+            mediaInput.addEventListener("change", async function () {
+                if (!this.files[0]) return;
+                const file = this.files[0];
+                const formData = new FormData();
+                formData.append("file", file);
+
+                try {
+                    const res = await fetch("/chat/media/upload/", {
+                        method: "POST",
+                        headers: { "X-CSRFToken": "{{ csrf_token }}" },
+                        body: formData
+                    });
+                    const payload = await res.json();
+                    if (res.ok && payload.url) {
+                        const isFileGif = file.name.endsWith('.gif') || file.type === 'image/gif';
+                        dispatchOutboundMessage('', isFileGif ? 'gif' : 'image', payload.url);
+                    }
+                } catch (err) {
+                    console.error("Media upload transformation crash: ", err);
+                }
+            });
+        }
+
+        // VOICE RECOGNITION RECORDER ATTACHMENT PIPELINE
+        const triggerVoice = document.getElementById("btnTriggerVoiceRecord");
+        let mediaRecorder = null;
+        let voiceRecordingBlobs = [];
+        let isRecording = false;
+
+        if (triggerVoice) {
+            triggerVoice.addEventListener("click", async function () {
+                if (!isRecording) {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    voiceRecordingBlobs = [];
+                    
+                    mediaRecorder.ondataavailable = e => voiceRecordingBlobs.push(e.data);
+                    mediaRecorder.onstop = async () => {
+                        const voiceBlob = new Blob(voiceRecordingBlobs, { type: 'audio/mp3' });
+                        const voiceForm = new FormData();
+                        voiceForm.append("file", voiceBlob, "voice_note.mp3");
+
+                        try {
+                            const res = await fetch("/chat/media/upload/", {
+                                method: "POST",
+                                headers: { "X-CSRFToken": "{{ csrf_token }}" },
+                                body: voiceForm
+                            });
+                            const payload = await res.json();
+                            if (res.ok && payload.url) {
+                                dispatchOutboundMessage('', 'voice', payload.url);
+                            }
+                        } catch (err) {
+                            console.error("Audio block streaming upload fail: ", err);
+                        }
+                    };
+                    
+                    mediaRecorder.start();
+                    isRecording = true;
+                    triggerVoice.style.color = "#ef4444";
+                } else {
+                    mediaRecorder.stop();
+                    isRecording = false;
+                    triggerVoice.style.color = "var(--mac-active-blue)";
+                }
+            });
+        }
+
+        // SYNCHRONIZE DRAWER & URL FOR CURRENT CHANNELS
+        function synchronizeInformationDrawer(card, isInitialLoad = false) {
+            const channelId = card.getAttribute("data-id");
+            const name = card.getAttribute("data-name");
+            const description = card.getAttribute("data-description");
+            const avatarUrl = card.getAttribute("data-avatar-url");
+
+            if (activeChatTitleName) activeChatTitleName.textContent = name;
+            if (drawerActiveTitleName) drawerActiveTitleName.textContent = name;
+            if (drawerActiveDescriptionText) drawerActiveDescriptionText.textContent = description;
+
+            if (drawerAvatarRoutingAnchor) {
+                drawerAvatarRoutingAnchor.href = `/chat/channel/${channelId}/profile/`;
+            }
+
+            if (drawerActiveAvatarDisplay) {
+                if (avatarUrl) {
+                    drawerActiveAvatarDisplay.innerHTML = `<img src="${avatarUrl}" alt="">`;
+                } else {
+                    drawerActiveAvatarDisplay.textContent = name.substring(0, 2).toUpperCase();
+                }
+            }
+
+            if (!isInitialLoad) {
+                window.location.href = `?channel=${channelId}`;
+            } else {
+                initializeChannelWebSocket(channelId);
+            }
+        }
+
+        const initialActiveCard = document.querySelector(".conversation-card.active");
+        if (initialActiveCard) {
+            synchronizeInformationDrawer(initialActiveCard, true);
+        }
+
+        avatarLinks.forEach(link => {
+            link.addEventListener("click", function (e) {
+                e.stopPropagation();
+            });
+        });
+
+        conversationCards.forEach(card => {
+            card.addEventListener("click", function () {
+                if (this.classList.contains("active")) return;
+                conversationCards.forEach(c => c.classList.remove("active"));
+                this.classList.add("active");
+                synchronizeInformationDrawer(this, false);
+            });
+        });
+
+        // MODAL ROUTINES FOR NEW CHANNELS
+        const triggerOpen = document.getElementById("triggerOpenChannelModal");
+        const modalOverlay = document.getElementById("channelModalOverlay");
+        const btnClose = document.getElementById("btnCloseChannelModal");
+        const btnCancel = document.getElementById("btnCancelChannelModal");
+        const btnSubmit = document.getElementById("btnSubmitChannelModal");
+        
+        const inputName = document.getElementById("newChannelName");
+        const txtDesc = document.getElementById("newChannelDesc");
+        const errorBanner = document.getElementById("channelModalError");
+
+        const avatarInput = document.getElementById("channelAvatarInput");
+        const avatarClickArea = document.getElementById("btnTriggerAvatarSelect");
+        const avatarPlaceholder = document.getElementById("avatarPlaceholderElements");
+        const avatarPreviewImg = document.getElementById("channelAvatarPreviewImg");
+
+        const formContent = document.getElementById("channelModalFormContent");
+        const successContent = document.getElementById("channelModalSuccessContent");
+        const modalFooter = document.getElementById("channelModalActionButtonsFooter");
+        const titleHeader = document.getElementById("channelModalTitleHeader");
+        const outputLinkInput = document.getElementById("successInviteLinkOutput");
+        const btnCopy = document.getElementById("btnExecuteLinkCopy");
+
+        if (avatarClickArea && avatarInput) {
+            avatarClickArea.addEventListener("click", () => avatarInput.click());
+            avatarInput.addEventListener("change", function () {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        avatarPlaceholder.style.display = "none";
+                        avatarPreviewImg.src = e.target.result;
+                        avatarPreviewImg.style.display = "block";
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function showModal() {
+            if (errorBanner) errorBanner.style.display = "none";
+            if (inputName) inputName.value = "";
+            if (txtDesc) txtDesc.value = "";
+            if (avatarInput) avatarInput.value = "";
+            if (avatarPreviewImg) {
+                avatarPreviewImg.style.display = "none";
+                avatarPreviewImg.src = "";
+            }
+            if (avatarPlaceholder) avatarPlaceholder.style.display = "block";
+            
+            if (formContent) formContent.style.display = "block";
+            if (modalFooter) modalFooter.style.display = "flex";
+            if (successContent) successContent.style.display = "none";
+            if (titleHeader) titleHeader.textContent = "New Public Channel";
+
+            if (modalOverlay) modalOverlay.classList.add("active");
+            if (inputName) inputName.focus();
+        }
+
+        function hideModal() {
+            if (modalOverlay) modalOverlay.classList.remove("active");
+            if (successContent && successContent.style.display === "block") {
+                window.location.reload();
+            }
+        }
+
+        if (triggerOpen) triggerOpen.addEventListener("click", showModal);
+        if (btnClose) btnClose.addEventListener("click", hideModal);
+        if (btnCancel) btnCancel.addEventListener("click", hideModal);
+
+        if (modalOverlay) {
+            modalOverlay.addEventListener("click", function (e) {
+                if (e.target === modalOverlay) hideModal();
+            });
+        }
+
+        if (btnCopy && outputLinkInput) {
+            btnCopy.addEventListener("click", function () {
+                outputLinkInput.select();
+                outputLinkInput.setSelectionRange(0, 99999);
+                navigator.clipboard.writeText(outputLinkInput.value);
+                
+                btnCopy.textContent = "Copied!";
+                btnCopy.style.backgroundColor = "#34c759";
+                setTimeout(() => {
+                    btnCopy.textContent = "Copy";
+                    btnCopy.style.backgroundColor = "var(--mac-active-blue)";
+                }, 2000);
+            });
+        }
+
+        if (btnSubmit) {
+            btnSubmit.addEventListener("click", async function () {
+                const nameVal = inputName.value.trim();
+                const descVal = txtDesc.value.trim();
+
+                if (!nameVal || nameVal.length < 3) {
+                    errorBanner.textContent = "Channel name must contain at least 3 characters.";
+                    errorBanner.style.display = "block";
+                    return;
+                }
+
+                errorBanner.style.display = "none";
+                btnSubmit.disabled = true;
+                const txtNode = btnSubmit.querySelector(".btn-text");
+                const spinnerNode = btnSubmit.querySelector(".btn-spinner");
+                if (txtNode) txtNode.style.opacity = "0.5";
+                if (spinnerNode) spinnerNode.style.display = "inline-block";
+
+                const formData = new FormData();
+                formData.append("name", nameVal);
+                formData.append("description", descVal);
+                if (avatarInput.files[0]) {
+                    formData.append("avatar", avatarInput.files[0]);
+                }
+
+                try {
+                    const response = await fetch("/chat/channels/create/", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || "Failed to create channel.");
+                    }
+
+                    if (formContent) formContent.style.display = "none";
+                    if (modalFooter) modalFooter.style.display = "none";
+                    if (titleHeader) titleHeader.textContent = "Invitation Route Ready";
+                    if (outputLinkInput) outputLinkInput.value = data.invite_link;
+                    if (successContent) successContent.style.display = "block";
+
+                } catch (err) {
+                    errorBanner.textContent = err.message;
+                    errorBanner.style.display = "block";
+                    btnSubmit.disabled = false;
+                } finally {
+                    if (txtNode) txtNode.style.opacity = "1";
+                    if (spinnerNode) spinnerNode.style.display = "none";
+                }
+            });
+        }
+    });
 </script>
 {% endblock %}
